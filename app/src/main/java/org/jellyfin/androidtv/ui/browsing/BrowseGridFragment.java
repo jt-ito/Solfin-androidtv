@@ -11,6 +11,7 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.widget.PopupWindow;
@@ -106,8 +107,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private HorizontalGridBrowseBinding binding;
     private ItemRowAdapter mAdapter;
     private Presenter mGridPresenter;
-    private Presenter.ViewHolder mGridViewHolder;
-    private BaseGridView mGridView;
+    private ComposeView mGridComposeView;
+    // Set when a button above the grid caused the reload, so the focus stays on that button
+    private boolean mToolbarAction = false;
+    private final LibraryGridState mGridState = new LibraryGridState();
     private int mSelectedPosition = -1;
     private int mGridHeight = -1;
     private int mGridWidth = -1;
@@ -155,10 +158,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mGridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
         mCardFocusScale = getResources().getFraction(R.fraction.card_scale_focus, 1, 1);
 
-        if (mGridDirection.equals(GridDirection.VERTICAL))
-            setGridPresenter(new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_LARGE, false));
-        else
-            setGridPresenter(new HorizontalGridPresenter());
+        // The library is shown as a grid you move down, whichever direction was saved before
+        setGridPresenter(new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_LARGE, false));
 
         sortOptions = new HashMap<>();
         {
@@ -222,48 +223,70 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         super.onDestroyView();
 
         binding = null;
-        mGridView = null;
+        mGridComposeView = null;
     }
 
     private void createGrid() {
-        mGridViewHolder = mGridPresenter.onCreateViewHolder(binding.rowsFragment);
-        if (mGridViewHolder instanceof HorizontalGridPresenter.ViewHolder) {
-            mGridView = ((HorizontalGridPresenter.ViewHolder) mGridViewHolder).getGridView();
-            mGridView.setGravity(Gravity.CENTER_VERTICAL);
-            ViewGroup.MarginLayoutParams titleMargin = (ViewGroup.MarginLayoutParams) binding.title.getLayoutParams();
-            ViewGroup.MarginLayoutParams clockMargin = (ViewGroup.MarginLayoutParams) binding.clock.getLayoutParams();
-            mGridView.setPadding(titleMargin.getMarginStart(), mGridPaddingTop, clockMargin.getMarginEnd(), mGridPaddingTop); // prevent initial card cutoffs
-        } else if (mGridViewHolder instanceof VerticalGridPresenter.ViewHolder) {
-            mGridView = ((VerticalGridPresenter.ViewHolder) mGridViewHolder).getGridView();
-            mGridView.setGravity(Gravity.CENTER_HORIZONTAL);
-            mGridView.setPadding(mGridPaddingLeft, mGridPaddingTop, mGridPaddingLeft, mGridPaddingTop); // prevent initial card cutoffs
+        if (mGridComposeView == null) {
+            mGridComposeView = new ComposeView(requireContext());
+            binding.rowsFragment.removeAllViews();
+            binding.rowsFragment.addView(mGridComposeView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            binding.title.setText(mainTitle);
+            // A new view starts with the focus on the titles, not on the first button
+            mGridState.setWantFocus(true);
+            LibraryGridKt.setLibraryGrid(mGridComposeView, mGridState, new LibraryGridListener() {
+                @Override
+                public void onItemFocused(@NonNull BaseRowItem item, int position) {
+                    mSelectedPosition = position;
+                    updateCounter(position + 1);
+                    mSelectedListener.onItemSelected(null, item, null, null);
+                }
+
+                @Override
+                public void onItemClicked(@NonNull BaseRowItem item) {
+                    itemLauncher.getValue().launch(item, mAdapter, requireContext());
+                }
+
+                @Override
+                public void onMenu() {
+                    keyProcessor.getValue().handleKey(KeyEvent.KEYCODE_MENU, mCurrentItem, mActivity);
+                }
+
+                @Override
+                public void onLetter(@NonNull String letter) {
+                    mAdapter.setStartLetter(letter);
+                    mGridState.setActiveLetter("#".equals(letter) ? null : letter);
+                    mGridState.setScrollToTop(mGridState.getScrollToTop() + 1);
+                    loadGrid();
+                    setStatusText(mFolder.getName());
+                }
+
+                @Override
+                public void onLeaveTop() {
+                    focusToolbar();
+                }
+            });
         }
-        mGridView.setHorizontalSpacing(mGridItemSpacingHorizontal);
-        mGridView.setVerticalSpacing(mGridItemSpacingVertical);
-        mGridView.setFocusable(true);
-        // Up from the first row goes to the buttons above the grid (sort, filters, settings), which the focus search
-        // of the grid does not reach by itself
-        mGridView.setOnKeyInterceptListener(event -> {
-            if (event.getKeyCode() != KeyEvent.KEYCODE_DPAD_UP || !isOnTopRow()) return false;
-            if (event.getAction() == KeyEvent.ACTION_DOWN) focusToolbar();
-            return true;
-        });
-        binding.rowsFragment.removeAllViews();
-        binding.rowsFragment.addView(mGridViewHolder.view);
 
         updateAdapter();
     }
 
-    private boolean isOnTopRow() {
-        int position = mGridView.getSelectedPosition();
-        if (mGridPresenter instanceof VerticalGridPresenter) {
-            return position < Math.max(1, ((VerticalGridPresenter) mGridPresenter).getNumberOfColumns());
+    /** How many titles are in a row, by the size picked in the library settings. */
+    private int gridColumns() {
+        boolean banner = ImageType.BANNER.equals(mImageType);
+        boolean thumb = ImageType.THUMB.equals(mImageType);
+        switch (mPosterSizeSetting) {
+            case SMALLEST:
+                return banner ? 4 : thumb ? 6 : 8;
+            case SMALL:
+                return banner ? 3 : thumb ? 5 : 7;
+            case LARGE:
+                return banner ? 2 : thumb ? 3 : 5;
+            case X_LARGE:
+                return banner ? 2 : thumb ? 2 : 4;
+            default:
+                return banner ? 3 : thumb ? 4 : 6;
         }
-        if (mGridPresenter instanceof HorizontalGridPresenter) {
-            int rows = ((HorizontalGridPresenter) mGridPresenter).getNumberOfRows();
-            return rows <= 1 || position % rows == 0;
-        }
-        return false;
     }
 
     private void focusToolbar() {
@@ -275,26 +298,11 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     private void updateAdapter() {
-        if (mGridView != null) {
-            mGridPresenter.onBindViewHolder(mGridViewHolder, mAdapter);
-            if (mSelectedPosition != -1) {
-                mGridView.setSelectedPosition(mSelectedPosition);
-            }
-        }
+        mGridState.setAdapter(mAdapter);
+        mGridState.setColumns(gridColumns());
+        mGridState.setImageType(mImageType);
     }
 
-    /**
-     * Sets the grid presenter.
-     */
-    public void setGridPresenter(HorizontalGridPresenter gridPresenter) {
-        if (gridPresenter == null) {
-            throw new IllegalArgumentException("Grid presenter may not be null");
-        }
-        gridPresenter.setOnItemViewSelectedListener(mRowSelectedListener);
-        gridPresenter.setOnItemViewClickedListener(mClickedListener);
-        gridPresenter.setShadowEnabled(false);
-        mGridPresenter = gridPresenter;
-    }
 
     /**
      * Sets the grid presenter.
@@ -303,21 +311,13 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         if (gridPresenter == null) {
             throw new IllegalArgumentException("Grid presenter may not be null");
         }
-        gridPresenter.setOnItemViewSelectedListener(mRowSelectedListener);
-        gridPresenter.setOnItemViewClickedListener(mClickedListener);
         gridPresenter.setShadowEnabled(false);
         mGridPresenter = gridPresenter;
     }
 
 
     public void setItem(BaseRowItem item) {
-        if (item != null) {
-            binding.title.setText(item.getFullName(requireContext()));
-            InfoLayoutHelper.addInfoRow(requireContext(), item.getBaseItem(), binding.infoRow, true);
-        } else {
-            binding.title.setText("");
-            binding.infoRow.removeAllViews();
-        }
+        // The titles are shown on the cards; the title above stays the name of the library
     }
 
     public class SortOption {
@@ -363,27 +363,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         binding.statusText.setText(text);
     }
 
-    final private OnItemViewSelectedListener mRowSelectedListener =
-            new OnItemViewSelectedListener() {
-                @Override
-                public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
-                                           RowPresenter.ViewHolder rowViewHolder, Row row) {
-                    int position = mGridView.getSelectedPosition();
-                    Timber.d("row selected position %s", position);
-                    if (position != mSelectedPosition) {
-                        mSelectedPosition = position;
-                    }
-                    // Update the counter
-                    updateCounter(position + 1);
-                    if (position >= 0) {
-                        mSelectedListener.onItemSelected(itemViewHolder, item, rowViewHolder, row);
-                    }
-                }
-            };
-
     public void updateCounter(int position) {
         if (mAdapter != null) {
-            binding.counter.setText(MessageFormat.format("{0} | {1}", position, mAdapter.getTotalItems()));
+            binding.counter.setText(MessageFormat.format("{0} / {1}", position, mAdapter.getTotalItems()));
         }
     }
 
@@ -617,11 +599,6 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             mPosterSizeSetting = posterSizeSetting;
             mGridDirection = gridDirection;
 
-            if (mGridDirection.equals(GridDirection.VERTICAL) && (mGridPresenter == null || !(mGridPresenter instanceof VerticalGridPresenter))) {
-                setGridPresenter(new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_LARGE, false));
-            } else if (mGridDirection.equals(GridDirection.HORIZONTAL) && (mGridPresenter == null || !(mGridPresenter instanceof HorizontalGridPresenter))) {
-                setGridPresenter(new HorizontalGridPresenter());
-            }
             setDefaultGridRowCols(mPosterSizeSetting, mImageType);
             setAutoCardGridValues();
             createGrid();
@@ -630,6 +607,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         }
 
         if (!justLoaded) {
+            // Coming back (from a title, or from the settings) the focus goes on to the title that was open
+            if (binding != null) mGridState.setWantFocus(true);
             //Re-retrieve anything that needs it but delay slightly so we don't take away gui landing
             if (mAdapter != null) {
                 mHandler.postDelayed(() -> {
@@ -708,19 +687,18 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                     setItem(null);
                     updateCounter(mAdapter.getTotalItems() > 0 ? 1 : 0);
                 }
-                mLetterButton.setVisibility(ItemSortBy.SORT_NAME.equals(mAdapter.getSortBy()) ? View.VISIBLE : View.GONE);
+                mGridState.setShowLetters(ItemSortBy.SORT_NAME.equals(mAdapter.getSortBy()));
                 if (mAdapter.getItemsLoaded() == 0) {
-                    mGridView.setFocusable(false);
                     mHandler.postDelayed(() -> {
                         if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
                             return;
 
                         binding.title.setText(mFolder.getName());
                     }, 500);
-                } else if (mGridView != null) {
-                    mGridView.setFocusable(true);
+                } else if (binding != null) {
                     // A filter that was just switched has the focus on its button: it stays there
-                    if (binding == null || !binding.toolBar.hasFocus()) mGridView.requestFocus();
+                    if (mToolbarAction) mToolbarAction = false;
+                    else mGridState.setWantFocus(true);
                 }
             }
         });
@@ -745,7 +723,6 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private ImageButton mSettingsButton;
     private ImageButton mUnwatchedButton;
     private ImageButton mFavoriteButton;
-    private ImageButton mLetterButton;
 
     private void updateDisplayPrefs() {
         CoroutineUtils.runOnLifecycle(getLifecycle(), (coroutineScope, continuation) -> {
@@ -772,6 +749,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         sortMenuParams.setMarginEnd((int) (40 * getResources().getDisplayMetrics().density));
         binding.getRoot().addView(sortMenuView, sortMenuParams);
         BrowseGridFragmentHelperKt.addSortMenu(this, sortMenuView, mSortMenuState, id -> {
+            mToolbarAction = true;
             if (id == SORT_REVERSE_ID) {
                 SortOption now = getSortOption(mAdapter.getSortBy());
                 SortOrder flipped = SortOrder.DESCENDING.equals(mAdapter.getSortOrder()) ? SortOrder.ASCENDING : SortOrder.DESCENDING;
@@ -787,9 +765,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             return Unit.INSTANCE;
         }, () -> {
             // Left out of the menu goes on to the titles, once the menu has let go of the focus
-            if (mGridView != null) mGridView.post(() -> {
-                if (mGridView != null) mGridView.requestFocus();
-            });
+            mGridState.setWantFocus(true);
             return Unit.INSTANCE;
         });
         mSortButton.setOnClickListener(new View.OnClickListener() {
@@ -825,6 +801,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                     if (filters == null) filters = new FilterOptions();
 
                     filters.setUnwatchedOnly(!filters.isUnwatchedOnly());
+                    mToolbarAction = true;
                     mUnwatchedButton.setActivated(filters.isUnwatchedOnly());
                     mAdapter.setFilters(filters);
                     mAdapter.Retrieve();
@@ -847,6 +824,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 if (filters == null) filters = new FilterOptions();
 
                 filters.setFavoriteOnly(!filters.isFavoriteOnly());
+                mToolbarAction = true;
                 mFavoriteButton.setActivated(filters.isFavoriteOnly());
                 mAdapter.setFilters(filters);
                 mAdapter.Retrieve();
@@ -855,21 +833,6 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         });
         mFavoriteButton.setContentDescription(getString(R.string.lbl_favorite));
         binding.toolBar.addView(mFavoriteButton);
-
-        JumplistPopup jumplistPopup = new JumplistPopup();
-        mLetterButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
-        mLetterButton.setImageResource(R.drawable.ic_jump_letter);
-        mLetterButton.setMaxHeight(size);
-        mLetterButton.setAdjustViewBounds(true);
-        mLetterButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                //Open letter jump popup
-                jumplistPopup.show();
-            }
-        });
-        mLetterButton.setContentDescription(getString(R.string.lbl_by_letter));
-        binding.toolBar.addView(mLetterButton);
 
         if (mFolder.getDisplayPreferencesId() != null) {
             MutableStateFlow<Boolean> settingsVisible = BrowseGridFragmentHelperKt.createSettingsVisibility(BrowseGridFragment.this);
@@ -889,51 +852,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         }
     }
 
-    class JumplistPopup {
-        private final int WIDTH = Utils.convertDpToPixel(requireContext(), 900);
-        private final int HEIGHT = Utils.convertDpToPixel(requireContext(), 55);
-
-        private final PopupWindow popupWindow;
-        private final AlphaPickerView alphaPicker;
-
-        JumplistPopup() {
-            PopupEmptyBinding layout = PopupEmptyBinding.inflate(getLayoutInflater(), binding.rowsFragment, false);
-            popupWindow = new PopupWindow(layout.emptyPopup, WIDTH, HEIGHT, true);
-            popupWindow.setOutsideTouchable(true);
-            popupWindow.setAnimationStyle(R.style.WindowAnimation_SlideTop);
-
-            alphaPicker = new AlphaPickerView(requireContext(), null);
-            alphaPicker.setOnAlphaSelected(letter -> {
-                mAdapter.setStartLetter(letter.toString());
-                loadGrid();
-                dismiss();
-                return null;
-            });
-
-            layout.emptyPopup.addView(alphaPicker);
-        }
-
-        public void show() {
-            popupWindow.showAtLocation(binding.rowsFragment, Gravity.TOP, binding.rowsFragment.getLeft(), binding.rowsFragment.getTop());
-            if (mAdapter.getStartLetter() != null && !mAdapter.getStartLetter().isEmpty()) {
-                alphaPicker.focus(mAdapter.getStartLetter().charAt(0));
-            }
-        }
-
-        public void dismiss() {
-            if (popupWindow != null && popupWindow.isShowing()) {
-                popupWindow.dismiss();
-            }
-        }
-    }
-
     private void setupEventListeners() {
-        if (mGridPresenter != null) {
-            if (mGridPresenter instanceof HorizontalGridPresenter)
-                ((HorizontalGridPresenter) mGridPresenter).setOnItemViewClickedListener(mClickedListener);
-            else if (mGridPresenter instanceof VerticalGridPresenter)
-                ((VerticalGridPresenter) mGridPresenter).setOnItemViewClickedListener(mClickedListener);
-        }
         mClickedListener.registerListener(new ItemViewClickedListener());
         mSelectedListener.registerListener(new ItemViewSelectedListener());
 
@@ -992,8 +911,6 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 backgroundService.getValue().clearBackgrounds();
             } else {
                 mCurrentItem = (BaseRowItem) item;
-                binding.title.setText(mCurrentItem.getName(requireContext()));
-                binding.infoRow.removeAllViews();
                 mHandler.postDelayed(mDelayedSetItem, VIEW_SELECT_UPDATE_DELAY);
 
                 if (!determiningPosterSize)

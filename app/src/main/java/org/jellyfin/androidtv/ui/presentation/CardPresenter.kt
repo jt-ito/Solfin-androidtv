@@ -286,6 +286,8 @@ internal fun CardViewHolderContent(
 	imageType: ImageType,
 	staticHeight: Int,
 	uniformAspect: Boolean,
+	/** When set the card is this wide, and as high as its picture asks for, instead of a set height. */
+	fixedWidth: androidx.compose.ui.unit.Dp? = null,
 ) {
 	val context = LocalContext.current
 	val localDensity = LocalDensity.current
@@ -299,7 +301,7 @@ internal fun CardViewHolderContent(
 	val aspectRatio = displayConfig.aspectRatio.takeIf { it >= 0.1f }
 		?: image?.aspectRatio?.takeIf { it >= 0.1f } ?: 1f
 
-	val size = when (item.staticHeight) {
+	val size = if (fixedWidth != null) DpSize(fixedWidth, fixedWidth / aspectRatio) else when (item.staticHeight) {
 		true -> DpSize(staticHeight.dp * aspectRatio, staticHeight.dp)
 		false if (aspectRatio > 1f) -> DpSize(130.dp * aspectRatio, 130.dp)
 		else -> DpSize(150.dp * aspectRatio, 150.dp)

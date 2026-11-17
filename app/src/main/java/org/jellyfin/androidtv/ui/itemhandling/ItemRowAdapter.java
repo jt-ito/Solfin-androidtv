@@ -433,7 +433,7 @@ public class ItemRowAdapter extends MutableObjectAdapter<Object> {
             case AlbumArtists:
                 return mAlbumArtistsQuery != null ? mAlbumArtistsQuery.getNameStartsWith() : null;
             default:
-                return mQuery != null ? mQuery.getNameStartsWith() : null;
+                return mQuery != null ? mQuery.getNameStartsWithOrGreater() : null;
         }
     }
 

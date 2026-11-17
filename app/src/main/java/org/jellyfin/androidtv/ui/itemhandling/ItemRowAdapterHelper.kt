@@ -730,7 +730,8 @@ fun setItemsStartLetter(
 	request: GetItemsRequest,
 	startLetter: String?,
 ) = request.copy(
-	nameStartsWith = startLetter,
+	// The list goes on from the letter to the end, which is what jumping to a letter is
+	nameStartsWithOrGreater = startLetter,
 )
 
 @JvmOverloads
