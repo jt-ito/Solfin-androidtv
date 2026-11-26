@@ -110,6 +110,7 @@ class CardPresenter(
 					imageType = imageType,
 					staticHeight = staticHeight,
 					uniformAspect = uniformAspect,
+					highlight = true,
 				)
 			}
 
@@ -288,6 +289,8 @@ internal fun CardViewHolderContent(
 	uniformAspect: Boolean,
 	/** When set the card is this wide, and as high as its picture asks for, instead of a set height. */
 	fixedWidth: androidx.compose.ui.unit.Dp? = null,
+	/** Draws the focus outline on the card itself, for screens that do not draw one around it. */
+	highlight: Boolean = false,
 ) {
 	val context = LocalContext.current
 	val localDensity = LocalDensity.current
@@ -311,6 +314,7 @@ internal fun CardViewHolderContent(
 
 	val card = @Composable {
 		ItemCard(
+			focused = highlight && focused,
 			image = {
 				if (image != null) {
 					val api = koinInject<ApiClient>()

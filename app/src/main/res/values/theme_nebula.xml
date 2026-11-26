@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Nebula: near black with a violet and cyan accent, rounded shapes -->
+    <color name="theme_nebula_background">#0B0B0D</color>
+    <color name="theme_nebula_surface">#141418</color>
+    <color name="theme_nebula_surface_2">#1C1C22</color>
+    <color name="theme_nebula_violet">#8B5CF6</color>
+    <color name="theme_nebula_cyan">#22D3EE</color>
+    <color name="theme_nebula_button">#CC1C1C22</color>
+    <color name="theme_nebula_tile_violet">#2B2160</color>
+    <color name="theme_nebula_tile_cyan">#0F4A5A</color>
+
+    <style name="Theme.Jellyfin.Nebula" parent="Theme.Jellyfin">
+        <!-- Colors -->
+        <item name="android:colorPrimary">@color/theme_nebula_surface</item>
+        <item name="android:colorPrimaryDark">@color/theme_nebula_background</item>
+        <item name="android:colorAccent">@color/theme_nebula_violet</item>
+        <item name="defaultBackground">@drawable/nebula_background</item>
+        <item name="cardImageBackground">@color/theme_nebula_surface_2</item>
+        <item name="defaultSearchColor">@color/theme_nebula_violet</item>
+        <item name="android:colorButtonNormal">@color/theme_nebula_surface_2</item>
+        <item name="buttonDefaultNormalBackground">@color/theme_nebula_button</item>
+        <item name="buttonDefaultHighlightBackground">@color/theme_nebula_violet</item>
+        <item name="buttonDefaultHighlightText">@color/white</item>
+        <item name="inputDefaultStrokeColor">#33FFFFFF</item>
+        <item name="inputDefaultHighlightBackground">#DDD6FE</item>
+        <item name="popupMenuBackground">@color/theme_nebula_surface</item>
+        <item name="progressBackground">#33FFFFFF</item>
+        <item name="progressPrimary">@color/theme_nebula_violet</item>
+        <item name="progressSecondary">@color/theme_nebula_cyan</item>
+
+        <!-- Control icons -->
+        <item name="controlIconBackground">@color/theme_nebula_button</item>
+        <item name="controlIconForegroundActive">@color/theme_nebula_cyan</item>
+
+        <!-- QR drawables -->
+        <item name="qrForeground">@color/theme_nebula_violet</item>
+
+        <!-- Rounding Values -->
+        <item name="cardRounding">12dp</item>
+        <item name="buttonRounding">24dp</item>
+        <item name="inputRounding">24dp</item>
+        <item name="popupMenuRounding">16dp</item>
+
+        <!-- Tile colors -->
+        <item name="tile_port_person_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_port_video_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_land_folder_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_chapter_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_land_tv_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_port_tv_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_actors_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_land_photo_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_port_folder_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_land_series_timer_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_audio_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_artists_bg">@color/theme_nebula_tile_cyan</item>
+        <item name="tile_genres_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_search_bg">@color/theme_nebula_tile_cyan</item>
+        <item name="tile_suggestions_bg">@color/theme_nebula_tile_cyan</item>
+        <item name="tile_port_grid_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_letters_bg">@color/theme_nebula_tile_cyan</item>
+        <item name="tile_port_guide_bg">@color/theme_nebula_tile_cyan</item>
+        <item name="tile_port_series_timer_bg">@color/theme_nebula_tile_violet</item>
+        <item name="tile_port_time_bg">@color/theme_nebula_tile_cyan</item>
+    </style>
+</resources>

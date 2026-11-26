@@ -14,6 +14,9 @@ import org.jellyfin.androidtv.integration.dream.visibleInScreensaver
 import org.jellyfin.androidtv.ui.playback.AudioEventListener
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.playback.PlaybackController
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.model.PlayState
 import org.jellyfin.playback.core.model.PlaybackOrder
@@ -31,7 +34,10 @@ import org.jellyfin.sdk.model.api.MediaType
 class RewriteMediaManager(
 	private val api: ApiClient,
 	private val playbackManager: PlaybackManager,
-) : MediaManager {
+) : MediaManager, KoinComponent {
+	// Looked up when needed: the watch party manager reaches this one through the launcher
+	private val syncPlay by inject<SyncPlayManager>()
+
 	override fun hasAudioQueueItems(): Boolean = playbackManager.queue.estimatedSize > 0 && currentAudioItem != null
 
 	override val currentAudioQueueSize: Int
@@ -181,13 +187,15 @@ class RewriteMediaManager(
 		playbackManager.state.setPlaybackOrder(newMode)
 	}
 
-	override fun hasNextAudioItem(): Boolean = runBlocking {
+	// In a watch party the group's queue counts, the player only has the current song
+	override fun hasNextAudioItem(): Boolean = syncPlay.hasNext() ?: runBlocking {
 		playbackManager.queue.peekNext() != null
 	}
 
-	override fun hasPrevAudioItem(): Boolean = playbackManager.queue.entryIndex.value > 0
+	override fun hasPrevAudioItem(): Boolean = syncPlay.hasPrevious() ?: (playbackManager.queue.entryIndex.value > 0)
 
 	override fun nextAudioItem(): Int {
+		if (syncPlay.interceptNext()) return playbackManager.queue.entryIndex.value
 		runBlocking { playbackManager.queue.next() }
 		notifyListeners { onQueueStatusChanged(hasAudioQueueItems()) }
 
@@ -195,6 +203,7 @@ class RewriteMediaManager(
 	}
 
 	override fun prevAudioItem(): Int {
+		if (syncPlay.interceptPrevious()) return playbackManager.queue.entryIndex.value
 		runBlocking { playbackManager.queue.previous() }
 		notifyListeners { onQueueStatusChanged(hasAudioQueueItems()) }
 
@@ -206,16 +215,21 @@ class RewriteMediaManager(
 	}
 
 	override fun rewind() {
+		val step = playbackManager.options.defaultRewindAmount().inWholeMilliseconds
+		if (syncPlay.interceptSeek((currentAudioPosition - step).coerceAtLeast(0))) return
 		playbackManager.state.rewind()
 	}
 
 	override fun togglePlayPause() {
 		val playState = playbackManager.state.playState.value
+		if (if (playState == PlayState.PLAYING) syncPlay.interceptPause() else syncPlay.interceptUnpause()) return
 		if (playState == PlayState.PAUSED || playState == PlayState.STOPPED) playbackManager.state.unpause()
 		else if (playState == PlayState.PLAYING) playbackManager.state.pause()
 	}
 
 	override fun fastForward() {
+		val step = playbackManager.options.defaultFastForwardAmount().inWholeMilliseconds
+		if (syncPlay.interceptSeek(currentAudioPosition + step)) return
 		playbackManager.state.fastForward()
 	}
 

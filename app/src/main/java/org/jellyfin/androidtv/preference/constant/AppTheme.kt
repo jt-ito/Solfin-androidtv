@@ -7,7 +7,12 @@ enum class AppTheme(
 	override val nameRes: Int,
 ) : PreferenceEnum {
 	/**
-	 * The default dark theme
+	 * Near black with a violet and cyan accent, after the Nebula theme of the web client
+	 */
+	NEBULA(R.string.pref_theme_nebula),
+
+	/**
+	 * The dark theme of Jellyfin
 	 */
 	DARK(R.string.pref_theme_dark),
 

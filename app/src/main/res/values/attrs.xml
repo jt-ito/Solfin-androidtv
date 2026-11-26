@@ -17,6 +17,7 @@
         <attr name="popupMenuRounding" format="dimension" />
         <attr name="buttonDefaultNormalBackground" format="reference|color" />
         <attr name="buttonDefaultHighlightBackground" format="reference|color" />
+        <attr name="buttonDefaultHighlightText" format="reference|color" />
         <attr name="inputDefaultHighlightBackground" format="reference|color" />
         <attr name="inputDefaultStrokeWidth" format="dimension" />
         <attr name="inputDefaultStrokeColor" format="reference|color" />

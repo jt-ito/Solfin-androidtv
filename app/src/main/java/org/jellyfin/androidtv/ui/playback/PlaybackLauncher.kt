@@ -5,6 +5,7 @@ import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.navigation.ActivityDestinations
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaType
@@ -19,6 +20,7 @@ class PlaybackLauncher(
 	private val videoQueueManager: VideoQueueManager,
 	private val navigationRepository: NavigationRepository,
 	private val userPreferences: UserPreferences,
+	private val syncPlayManager: SyncPlayManager,
 ) {
 	private val BaseItemDto.supportsExternalPlayer
 		get() = when (type) {
@@ -47,10 +49,16 @@ class PlaybackLauncher(
 		val isAudio = items.any { it.mediaType == MediaType.AUDIO }
 
 		if (isAudio) {
+			// In a watch party the whole group plays it, and gets it back from the server
+			if (syncPlayManager.interceptLaunch(if (shuffle) items.shuffled() else items, itemsPosition, position)) return
+
 			mediaManager.playNow(context, items, itemsPosition, shuffle)
 			navigationRepository.navigate(Destinations.nowPlaying)
 		} else {
 			val items = if (shuffle) items.shuffled() else items
+
+			// In a watch party the whole group plays it, and gets it back from the server
+			if (syncPlayManager.interceptLaunch(items, itemsPosition, position)) return
 
 			videoQueueManager.setCurrentVideoQueue(items.toList())
 			videoQueueManager.setCurrentMediaPosition(itemsPosition)

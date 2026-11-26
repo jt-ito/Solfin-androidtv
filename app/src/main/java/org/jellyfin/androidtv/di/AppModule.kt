@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.di
 import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
+import okio.Path.Companion.toOkioPath
 import coil3.annotation.ExperimentalCoilApi
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
@@ -37,6 +38,8 @@ import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.navigation.NavigationRepositoryImpl
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlaySocketConnectionFactory
 import org.jellyfin.androidtv.ui.playback.external.DefaultExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.ExternalPlayerApi
 import org.jellyfin.androidtv.ui.playback.external.MpvExternalPlayerApi
@@ -101,7 +104,12 @@ val appModule = module {
 
 			// Use our own shared factory instance
 			apiClientFactory = get<OkHttpFactory>()
-			socketConnectionFactory = get<OkHttpFactory>()
+			// The same, with every watch party message passed on in order, as the SDK's own flow drops some
+			socketConnectionFactory = SyncPlaySocketConnectionFactory(
+				http = get<OkHttpFactory>(),
+				tap = { text -> get<SyncPlayManager>().onSocketMessage(text) },
+				onConnected = { get<SyncPlayManager>().onSocketConnected() },
+			)
 		}
 	}
 
@@ -110,7 +118,9 @@ val appModule = module {
 		get<JellyfinSdk>().createApi(httpClientOptions = get<HttpClientOptions>())
 	}
 
-	single { SocketHandler(get(), get(), get(), get(), get(), get(), get(), get(), get(), ProcessLifecycleOwner.get().lifecycle) }
+	single { SyncPlayManager(get(), get(), get()) }
+
+	single { SocketHandler(get(), get(), get(), get(), get(), get(), get(), get(), get(), ProcessLifecycleOwner.get().lifecycle, get()) }
 
 	// Coil (images)
 	single {
@@ -127,6 +137,14 @@ val appModule = module {
 	single {
 		ImageLoader.Builder(androidContext()).apply {
 			serviceLoaderEnabled(false)
+			// More room than the defaults, so posters seen once come back at once
+			memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(androidContext(), 0.35).build() }
+			diskCache {
+				coil3.disk.DiskCache.Builder()
+					.directory(androidContext().cacheDir.resolve("image_cache").toOkioPath())
+					.maxSizeBytes(512L * 1024 * 1024)
+					.build()
+			}
 			logger(CoilTimberLogger(if (BuildConfig.DEBUG) Logger.Level.Warn else Logger.Level.Error))
 
 			components {

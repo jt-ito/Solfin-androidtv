@@ -9,6 +9,7 @@ import org.jellyfin.androidtv.ui.base.Seekbar
 import org.jellyfin.androidtv.ui.base.SeekbarColors
 import org.jellyfin.androidtv.ui.base.SeekbarDefaults
 import org.jellyfin.androidtv.ui.composable.rememberPlayerProgress
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.model.PlayState
 import org.koin.compose.koinInject
@@ -21,6 +22,7 @@ fun PlayerSeekbar(
 	colors: SeekbarColors = SeekbarDefaults.colors(),
 	playbackManager: PlaybackManager = koinInject<PlaybackManager>(),
 ) {
+	val syncPlay = koinInject<SyncPlayManager>()
 	val playState by playbackManager.state.playState.collectAsState()
 	val positionInfo = playbackManager.state.positionInfo
 	val progress by rememberPlayerProgress(
@@ -38,7 +40,7 @@ fun PlayerSeekbar(
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
 		onScrubbing = { scrubbing -> playbackManager.state.setScrubbing(scrubbing) },
-		onSeek = { progress -> playbackManager.state.seek(progress) },
+		onSeek = { progress -> if (!syncPlay.interceptSeek(progress.inWholeMilliseconds)) playbackManager.state.seek(progress) },
 		modifier = modifier,
 		colors = colors,
 		enabled = positionInfo.duration > Duration.ZERO,

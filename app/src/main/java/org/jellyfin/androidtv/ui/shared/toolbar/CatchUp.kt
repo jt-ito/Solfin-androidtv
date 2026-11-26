@@ -31,7 +31,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
@@ -97,7 +99,8 @@ fun CatchUpDialog(visible: Boolean, onDismissRequest: () -> Unit) {
 
 		val skip = dismissed.all()
 		queue = runCatching {
-			api.itemsApi.getItems(
+			// Off the main thread: a long answer is read on the thread that asked
+				withContext(Dispatchers.IO) { api.itemsApi.getItems(
 				includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
 				recursive = true,
 				filters = setOf(ItemFilter.IS_UNPLAYED),
@@ -105,7 +108,7 @@ fun CatchUpDialog(visible: Boolean, onDismissRequest: () -> Unit) {
 				sortBy = setOf(ItemSortBy.RANDOM),
 				limit = BATCH,
 				fields = setOf(ItemFields.OVERVIEW),
-			).content.items.filterNot { it.id.toString() in skip }
+			).content.items.filterNot { it.id.toString() in skip } }
 		}.onFailure { Timber.w(it, "Could not load the titles for Catch Up") }.getOrDefault(emptyList())
 	}
 
@@ -126,11 +129,11 @@ fun CatchUpDialog(visible: Boolean, onDismissRequest: () -> Unit) {
 				.padding(28.dp),
 			verticalArrangement = Arrangement.spacedBy(16.dp),
 		) {
-			Text(text = stringResource(R.string.catch_up_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+			Text(text = stringResource(R.string.catch_up_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = JellyfinTheme.colorScheme.onBackground)
 
 			when {
-				list == null -> Text(stringResource(R.string.catch_up_loading))
-				current == null -> Text(stringResource(R.string.catch_up_done))
+				list == null -> Text(stringResource(R.string.catch_up_loading), color = JellyfinTheme.colorScheme.onBackground)
+				current == null -> Text(stringResource(R.string.catch_up_done), color = JellyfinTheme.colorScheme.onBackground)
 				else -> {
 					Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
 						val posterUrl = current.itemImages[ImageType.PRIMARY]?.getUrl(api, maxHeight = POSTER_HEIGHT)
@@ -147,12 +150,13 @@ fun CatchUpDialog(visible: Boolean, onDismissRequest: () -> Unit) {
 						}
 
 						Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-							Text(text = current.name.orEmpty(), fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+							Text(text = current.name.orEmpty(), fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = JellyfinTheme.colorScheme.onBackground)
 							Text(
 								text = listOfNotNull(current.productionYear?.toString(), current.type.name.lowercase().replaceFirstChar { it.uppercase() }).joinToString(" · "),
 								fontSize = 16.sp,
+								color = JellyfinTheme.colorScheme.onBackground,
 							)
-							Text(text = current.overview.orEmpty(), fontSize = 16.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
+							Text(text = current.overview.orEmpty().replace(Regex("<br ?/?>", RegexOption.IGNORE_CASE), "\n").replace(Regex("<[^>]*>"), ""), fontSize = 16.sp, maxLines = 9, overflow = TextOverflow.Ellipsis, color = JellyfinTheme.colorScheme.onBackground)
 							Text(
 								text = stringResource(R.string.catch_up_progress, index + 1, list.size),
 								fontSize = 14.sp,

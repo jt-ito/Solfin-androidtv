@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.AppTheme
+import org.jellyfin.androidtv.ui.base.ActiveColors
 import org.koin.android.ext.android.inject
 import timber.log.Timber
 
@@ -14,6 +15,7 @@ import timber.log.Timber
  */
 private val AppTheme.style
 	get() = when (this) {
+		AppTheme.NEBULA -> R.style.Theme_Jellyfin_Nebula
 		AppTheme.DARK -> R.style.Theme_Jellyfin
 		AppTheme.EMERALD -> R.style.Theme_Jellyfin_Emerald
 		AppTheme.MUTED_PURPLE -> R.style.Theme_Jellyfin_MutedPurple
@@ -45,6 +47,8 @@ fun FragmentActivity.applyTheme() {
 			Timber.i("Applying theme $theme")
 			viewModel.theme = theme
 			setTheme(theme.style)
+			// The screens drawn with Compose take their colors from the same choice
+			ActiveColors.nebula = theme == AppTheme.NEBULA
 		}
 	}
 }

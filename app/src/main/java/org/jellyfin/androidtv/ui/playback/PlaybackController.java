@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager;
 import org.jellyfin.androidtv.data.compat.PlaybackException;
 import org.jellyfin.androidtv.data.compat.StreamInfo;
 import org.jellyfin.androidtv.data.compat.VideoOptions;
@@ -64,6 +65,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
     private Lazy<VideoQueueManager> videoQueueManager = inject(VideoQueueManager.class);
     private Lazy<ApiClient> api = inject(ApiClient.class);
+    private Lazy<SyncPlayManager> syncPlay = inject(SyncPlayManager.class);
     private Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
     private Lazy<ReportingHelper> reportingHelper = inject(ReportingHelper.class);
     private final Lazy<InteractionTrackerViewModel> lazyInteractionTracker = inject(InteractionTrackerViewModel.class);
@@ -871,6 +873,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public void pause() {
+        // In a watch party the group pauses, and tells this device to
+        if (syncPlay.getValue().interceptPause()) return;
         Timber.i("pause called at %s", mCurrentPosition);
         // if playback is paused and the seekbar is scrubbed, it will call pause even if already paused
         if (mPlaybackState == PlaybackState.PAUSED) {
@@ -897,6 +901,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 break;
             case PAUSED:
             case IDLE:
+                if (syncPlay.getValue().interceptUnpause()) break;
                 stopReportLoop();
                 play(getCurrentPosition());
                 break;
@@ -958,6 +963,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void next() {
         Timber.d("Next called.");
+        if (syncPlay.getValue().interceptNext()) return;
         if (mCurrentIndex < mItems.size() - 1) {
             stop();
             resetPlayerErrors();
@@ -988,6 +994,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void prev() {
         Timber.d("Prev called.");
+        if (syncPlay.getValue().interceptPrevious()) return;
         if (mCurrentIndex > 0 && mItems.size() > 0) {
             stop();
             resetPlayerErrors();
@@ -1015,6 +1022,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void seek(long pos, boolean skipToNext) {
         if (pos <= 0) pos = 0;
+
+        // In a watch party the whole group seeks
+        if (syncPlay.getValue().interceptSeek(pos)) return;
 
         Timber.i("Trying to seek from %s to %d", mCurrentPosition, pos);
         Timber.d("Container: %s", mCurrentStreamInfo == null ? "unknown" : mCurrentStreamInfo.getContainer());
@@ -1311,6 +1321,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     private void itemComplete() {
+        // In a watch party the group moves on to the next item together
+        if (syncPlay.getValue().interceptNext()) return;
+
         interactionTracker.onEpisodeWatched();
         stop();
         resetPlayerErrors();

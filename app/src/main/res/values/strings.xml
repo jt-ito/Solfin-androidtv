@@ -280,7 +280,8 @@
     <string name="lbl_image_type">Image type</string>
     <string name="lbl_image_size">Image size</string>
     <string name="lbl_my_media">My media</string>
-    <string name="pref_theme_dark">Dark (Default)</string>
+    <string name="pref_theme_nebula">Nebula (Default)</string>
+    <string name="pref_theme_dark">Jellyfin dark</string>
     <string name="pref_theme_emerald">Classic emerald</string>
     <string name="pref_about_title">About</string>
     <string name="pref_external_player">Use external player</string>
@@ -408,6 +409,13 @@
     <string name="pref_badges_quality_description">4K, 1080p and so on, on movies and episodes</string>
     <string name="pref_badges_age_rating">Age rating</string>
     <string name="pref_badges_score">Score</string>
+    <string name="syncplay_title">Watch party</string>
+    <string name="syncplay_start">Start a watch party</string>
+    <string name="syncplay_leave">Leave the watch party</string>
+    <string name="syncplay_loading">Looking for watch parties…</string>
+    <string name="syncplay_none">No watch parties to join yet.</string>
+    <string name="syncplay_watching">With: %1$s</string>
+    <string name="syncplay_hint">What you play, pause or skip is done for everyone in the watch party.</string>
     <string name="catch_up_title">Catch up</string>
     <string name="catch_up_loading">Looking for titles you have not seen…</string>
     <string name="catch_up_done">Nothing left to go through</string>

@@ -294,6 +294,8 @@ class SdkPlaybackHelper(
 			val items = withContext(Dispatchers.IO) {
 				val response by api.itemsApi.getItems(
 					ids = itemIds,
+					// The fields the player needs (chapters, streams), as for items started from the app itself
+					fields = ItemRepository.itemFields,
 				)
 				response.items
 			}

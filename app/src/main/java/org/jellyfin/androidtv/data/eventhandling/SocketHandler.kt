@@ -20,6 +20,7 @@ import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
 import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
@@ -55,6 +56,7 @@ class SocketHandler(
 	private val itemLauncher: ItemLauncher,
 	private val playbackHelper: PlaybackHelper,
 	private val lifecycle: Lifecycle,
+	private val syncPlayManager: SyncPlayManager,
 ) {
 	init {
 		lifecycle.coroutineScope.launch(Dispatchers.IO) {
@@ -65,6 +67,8 @@ class SocketHandler(
 	}
 
 	suspend fun updateSession() {
+		syncPlayManager.start()
+
 		try {
 			withContext(Dispatchers.IO) {
 				api.sessionApi.postCapabilities(

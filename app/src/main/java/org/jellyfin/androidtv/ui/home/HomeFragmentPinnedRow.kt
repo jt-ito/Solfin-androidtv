@@ -47,6 +47,6 @@ class HomeFragmentPinnedRow(private val pinned: PinnedRow) : HomeFragmentRow {
 	}
 
 	private companion object {
-		const val ITEM_LIMIT = 50
+		const val ITEM_LIMIT = 30
 	}
 }

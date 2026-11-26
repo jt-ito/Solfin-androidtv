@@ -165,7 +165,9 @@ fun SideMenu(
 	val catchUpOn = rememberFeature("catchUp")
 	var showAccountSwitcher by remember { mutableStateOf(false) }
 	var showCatchUp by remember { mutableStateOf(false) }
+	var showSyncPlay by remember { mutableStateOf(false) }
 	var expanded by remember { mutableStateOf(false) }
+	var usedByUser by remember { mutableStateOf(false) }
 
 	// What was pinned in the settings; read again whenever the settings close
 	val userSettingPreferences = koinInject<UserSettingPreferences>()
@@ -211,6 +213,7 @@ fun SideMenu(
 		onDismissRequest = { showAccountSwitcher = false },
 	)
 	CatchUpDialog(visible = showCatchUp, onDismissRequest = { showCatchUp = false })
+	SyncPlayDialog(visible = showSyncPlay, onDismissRequest = { showSyncPlay = false })
 
 	// Grows to fit the longest label (a long account name, a longer translation) and no further
 	val labelTexts = listOfNotNull(
@@ -219,6 +222,7 @@ fun SideMenu(
 		stringResource(R.string.lbl_search),
 		if (randomTitle != null) stringResource(R.string.random_title) else null,
 		stringResource(R.string.catch_up_title),
+		stringResource(R.string.syncplay_title),
 		if (playing != null) stringResource(R.string.lbl_now_playing) else null,
 		stringResource(R.string.lbl_settings),
 	)
@@ -242,7 +246,7 @@ fun SideMenu(
 			.zIndex(10f),
 	) {
 		// The buttons shrink as more of them are added, so that they all keep fitting
-		val itemCount = 4 + (if (randomTitle != null) 1 else 0) + (if (catchUpOn) 1 else 0) + (if (playing != null) 1 else 0) + pins.size
+		val itemCount = 5 + (if (randomTitle != null) 1 else 0) + (if (catchUpOn) 1 else 0) + (if (playing != null) 1 else 0) + pins.size
 		val available = maxHeight - MenuPadding * 2 - GroupGaps
 		val itemHeight = ((available - ItemSpacing * (itemCount - 1)) / itemCount).coerceIn(MinItemHeight, ItemHeight)
 
@@ -269,9 +273,18 @@ fun SideMenu(
 						}
 					}
 				}
-				.onFocusChanged { expanded = it.hasFocus }
+				.onFocusChanged {
+						// At launch the menu holds the focus for a moment before the screen takes it; it opens only
+						// once the focus has been elsewhere or a key was pressed in it
+						if (!it.hasFocus) usedByUser = true
+						expanded = it.hasFocus && usedByUser
+					}
 				// Right goes back to the screen, which closes the menu
 				.onPreviewKeyEvent {
+					if (!usedByUser) {
+						usedByUser = true
+						expanded = true
+					}
 					if (it.key == Key.DirectionRight && it.type == KeyEventType.KeyDown) {
 						leave()
 						true
@@ -344,6 +357,14 @@ fun SideMenu(
 					onClick = { showCatchUp = true },
 				)
 			}
+			SideMenuItem(
+				itemHeight = itemHeight,
+				label = stringResource(R.string.syncplay_title),
+				icon = R.drawable.ic_syncplay,
+				labelAlpha = labels,
+				active = false,
+				onClick = { showSyncPlay = true },
+			)
 			if (playing != null) {
 				SideMenuItem(
 					itemHeight = itemHeight,

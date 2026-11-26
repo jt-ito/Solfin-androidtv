@@ -137,10 +137,10 @@ class HomeFragmentHelper(
 
 	companion object {
 		// Maximum amount of items loaded for a row
-		private const val ITEM_LIMIT_RESUME = 50
+		private const val ITEM_LIMIT_RESUME = 30
 		private const val ITEM_LIMIT_RECORDINGS = 40
-		private const val ITEM_LIMIT_NEXT_UP = 50
+		private const val ITEM_LIMIT_NEXT_UP = 30
 		private const val ITEM_LIMIT_ON_NOW = 20
-		private const val ITEM_LIMIT_FAVORITES = 50
+		private const val ITEM_LIMIT_FAVORITES = 30
 	}
 }

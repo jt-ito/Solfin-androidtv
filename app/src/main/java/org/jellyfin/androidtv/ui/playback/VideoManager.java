@@ -47,6 +47,7 @@ import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager;
 import org.jellyfin.androidtv.data.compat.StreamInfo;
 import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.BufferLength;
@@ -170,6 +171,11 @@ public class VideoManager {
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
                     Timber.d("Player is buffering");
+                }
+
+                // A watch party waits for a device that cannot keep up
+                if (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY) {
+                    KoinJavaComponent.<SyncPlayManager>get(SyncPlayManager.class).onPlayerBuffering(playbackState == Player.STATE_BUFFERING);
                 }
 
                 if (playbackState == Player.STATE_ENDED) {

@@ -39,8 +39,8 @@ fun InfoRowItem(
 
 	val modifier = when {
 		backgroundColor.alpha > 0f -> Modifier
-			.background(backgroundColor, RoundedCornerShape(3.dp))
-			.padding(horizontal = 5.dp)
+			.background(backgroundColor, RoundedCornerShape(6.dp))
+			.padding(horizontal = 7.dp)
 
 		else -> Modifier
 	}
@@ -48,7 +48,7 @@ fun InfoRowItem(
 	ProvideTextStyle(
 		value = TextStyle(
 			color = foregroundColor,
-			fontSize = if (backgroundColor.alpha > 0f) 10.sp else 16.sp,
+			fontSize = if (backgroundColor.alpha > 0f) 13.sp else 16.sp,
 			fontWeight = if (backgroundColor.alpha > 0f) FontWeight.W600 else FontWeight.W500,
 		)
 	) {

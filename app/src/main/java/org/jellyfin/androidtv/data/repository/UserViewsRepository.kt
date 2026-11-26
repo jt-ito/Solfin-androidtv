@@ -20,10 +20,21 @@ interface UserViewsRepository {
 class UserViewsRepositoryImpl(
 	private val api: ApiClient,
 ) : UserViewsRepository {
+	// The libraries hardly ever change, so opening a screen reuses what was fetched a moment ago
+	@Volatile
+	private var cached: Pair<Long, Collection<BaseItemDto>>? = null
+
 	override val views = flow {
+		val hit = cached
+		if (hit != null && System.currentTimeMillis() - hit.first < VIEWS_CACHE_MS) {
+			emit(hit.second)
+			return@flow
+		}
+
 		val views by api.userViewsApi.getUserViews()
 		val filteredViews = views.items
 			.filter { isSupported(it.collectionType) }
+		cached = System.currentTimeMillis() to filteredViews
 		emit(filteredViews)
 	}.flowOn(Dispatchers.IO)
 
@@ -32,6 +43,8 @@ class UserViewsRepositoryImpl(
 	override fun allowGridView(collectionType: CollectionType?) = collectionType !in disallowGridViewCollectionTypes
 
 	private companion object {
+		private const val VIEWS_CACHE_MS = 2 * 60 * 1000L
+
 		private val unsupportedCollectionTypes = arrayOf(
 			CollectionType.BOOKS,
 			CollectionType.FOLDERS
