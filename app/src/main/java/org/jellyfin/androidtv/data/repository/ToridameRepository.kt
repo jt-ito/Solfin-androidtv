@@ -83,7 +83,7 @@ data class ActivityFeed(val enabled: Boolean, val sharing: Boolean, val entries:
 enum class PinResult { OK, WRONG_PIN, LOCKED_OUT, FAILED }
 
 /**
- * The extra endpoints of the Toridame server: ratings from other sites, where to watch, reviews, hidden content and
+ * The extra endpoints of the Solfin server: ratings from other sites, where to watch, reviews, hidden content and
  * private libraries, and what the administrator customized. The official server has none of them, so every call
  * there simply fails and the app shows nothing for it.
  */

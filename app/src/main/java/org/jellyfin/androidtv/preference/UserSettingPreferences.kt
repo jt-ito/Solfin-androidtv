@@ -22,7 +22,7 @@ class UserSettingPreferences(
 		// Shared with the web client
 		val spoilerGuard = booleanPreference("spoilerGuard", false)
 
-		// Saved by the Toridame web client with the account; empty means it was never changed, which is on
+		// Saved by the Solfin web client with the account; empty means it was never changed, which is on
 		val randomButton = stringPreference("extras.randomButton", "")
 		val randomType = stringPreference("extras.randomType", "")
 		val randomUnwatched = stringPreference("extras.randomUnwatched", "")

@@ -121,7 +121,7 @@ class BookmarkMarkers(private val repository: BookmarkRepository) {
 		bar?.invalidate()
 	}
 
-	/** Loads the bookmarks of a video and shows them. Without the Toridame server the list stays empty. */
+	/** Loads the bookmarks of a video and shows them. Without the Solfin server the list stays empty. */
 	fun refresh(scope: CoroutineScope, itemId: UUID) {
 		scope.launch {
 			seconds = repository.list(itemId).map { it.seconds }

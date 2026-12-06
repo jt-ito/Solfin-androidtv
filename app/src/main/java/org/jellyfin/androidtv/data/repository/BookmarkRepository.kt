@@ -20,7 +20,7 @@ data class Bookmark(
 )
 
 /**
- * Bookmarks live on the Toridame server (the official server has no such feature, so on that server every call
+ * Bookmarks live on the Solfin server (the official server has no such feature, so on that server every call
  * fails and no bookmarks are shown).
  */
 class BookmarkRepository(

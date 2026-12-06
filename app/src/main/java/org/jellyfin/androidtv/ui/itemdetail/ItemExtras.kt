@@ -117,7 +117,7 @@ class ExtraInfoCardPresenter : Presenter() {
 }
 
 /**
- * Rows on the page of a movie or series that come from the Toridame server: ratings from other sites, where to
+ * Rows on the page of a movie or series that come from the Solfin server: ratings from other sites, where to
  * watch, and reviews. A row only shows up when the server has something for it.
  */
 object ItemExtras {

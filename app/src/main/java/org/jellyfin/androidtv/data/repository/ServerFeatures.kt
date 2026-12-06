@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.koinInject
 
 /**
- * Which Toridame features the administrator of the server switched on (Features in the dashboard of the server). A
+ * Which Solfin features the administrator of the server switched on (Features in the dashboard of the server). A
  * feature counts as on until the server says otherwise, so a server without the setting changes nothing.
  */
 class ServerFeatures(

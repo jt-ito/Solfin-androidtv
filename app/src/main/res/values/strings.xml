@@ -375,7 +375,7 @@
     <string name="bookmark_added">Bookmark added at %1$s</string>
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="bookmark_remove">Remove %1$s</string>
-    <string name="bookmark_failed">Could not change bookmarks (they need the Toridame server)</string>
+    <string name="bookmark_failed">Could not change bookmarks (they need the Solfin server)</string>
     <string name="shortcut_speed_reset">Normal speed</string>
     <string name="episodes_list">Episodes</string>
     <string name="next_chapter">Next chapter</string>
@@ -433,10 +433,10 @@
     <string name="spoiler_hidden">Hidden to avoid spoilers</string>
     <string name="hidden_hide">Hide from lists</string>
     <string name="hidden_done">%1$s is hidden from lists</string>
-    <string name="hidden_failed">That did not work (hiding needs the Toridame server)</string>
+    <string name="hidden_failed">That did not work (hiding needs the Solfin server)</string>
     <string name="hidden_title">Hidden titles</string>
     <string name="hidden_count">%1$d hidden (up to %2$d). Hidden titles can still be opened and played.</string>
-    <string name="hidden_needs_server">Needs the Toridame server</string>
+    <string name="hidden_needs_server">Needs the Solfin server</string>
     <string name="hidden_show_list">Show the hidden titles</string>
     <string name="hidden_pin_protected">Protected by a PIN</string>
     <string name="hidden_no_pin">No PIN set</string>

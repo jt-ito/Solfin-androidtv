@@ -66,7 +66,7 @@ android {
 			resValue("string", "app_search_suggest_intent_data", "content://${namespace + applicationIdSuffix}.content/intent")
 
 			// Set flavored application name
-			resValue("string", "app_name", "Toridame")
+			resValue("string", "app_name", "Solfin")
 
 			buildConfigField("boolean", "DEVELOPMENT", "false")
 

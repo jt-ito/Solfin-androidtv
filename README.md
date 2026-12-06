@@ -1,8 +1,8 @@
-# Toridame for Android TV
+# Solfin for Android TV
 
-The Android TV app for **Toridame**, a personal fork of [Jellyfin](https://github.com/jellyfin/jellyfin) 12.4. It is a fork of the official [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) app. It is not affiliated with or endorsed by the Jellyfin project.
+The Android TV app for **Solfin**, a personal fork of [Jellyfin](https://github.com/jellyfin/jellyfin) 12.4. It is a fork of the official [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) app. It is not affiliated with or endorsed by the Jellyfin project.
 
-It works with any Jellyfin server, and it is meant to be used with the [Toridame server](https://github.com/jt-ito/Toridame) and [Toridame Web](https://github.com/jt-ito/Toridame-web). Features that need the Toridame server are marked below, and they simply stay out of the way on other servers.
+It works with any Jellyfin server, and it is meant to be used with the [Solfin server](https://github.com/jt-ito/Toridame) and [Solfin Web](https://github.com/jt-ito/Toridame-web). Features that need the Solfin server are marked below, and they simply stay out of the way on other servers.
 
 So far it has been tried in the Android TV emulator. Expect rough edges on real hardware.
 
@@ -31,7 +31,7 @@ So far it has been tried in the Android TV emulator. Expect rough edges on real 
 - **Hold for 2x speed**, **remappable remote shortcuts** and a **pause screen** with what you are watching.
 - **Spoiler guard** for episode details you have not reached.
 
-**From the Toridame server**
+**From the Solfin server**
 - External ratings (IMDb, Rotten Tomatoes and others), where to watch, and TMDb reviews on title pages.
 - **Hidden titles** (with an optional PIN) and **private libraries**.
 - Badges on cards for the picture size, the age rating and the score.
@@ -77,3 +77,5 @@ The history is the official app's, with this fork's changes on top, so `git diff
 ## License
 
 GPL-2.0, as for Jellyfin. See [LICENSE](LICENSE). Jellyfin is a trademark of its respective owners.
+
+The icon is modified from the [Jellyfin](https://jellyfin.org) icon (center shape replaced with a setting sun, colors changed) and is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
