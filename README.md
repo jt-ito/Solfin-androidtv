@@ -2,7 +2,7 @@
 
 The Android TV app for **Solfin**, a personal fork of [Jellyfin](https://github.com/jellyfin/jellyfin) 12.4. It is a fork of the official [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) app. It is not affiliated with or endorsed by the Jellyfin project.
 
-It works with any Jellyfin server, and it is meant to be used with the [Solfin server](https://github.com/jt-ito/Toridame) and [Solfin Web](https://github.com/jt-ito/Toridame-web). Features that need the Solfin server are marked below, and they simply stay out of the way on other servers.
+It works with any Jellyfin server, and it is meant to be used with the [Solfin server](https://github.com/jt-ito/Solfin) and [Solfin Web](https://github.com/jt-ito/Solfin-web). Features that need the Solfin server are marked below, and they simply stay out of the way on other servers.
 
 So far it has been tried in the Android TV emulator. Expect rough edges on real hardware.
 
