@@ -38,6 +38,9 @@ So far it has been tried in the Android TV emulator. Expect rough edges on real 
 - The **maintenance banner and lock-out**, and the household **activity feed**.
 - Intro and credits segments, once the server has detected them (it is off until turned on per library), show the usual skip prompts.
 
+**Server features**
+- The app reads the server's Features page and hides what an administrator has switched off, so it matches the web client.
+
 **Preferences**
 - Regrouped under Account, App, Content and privacy, and Help, with the pages the app adds (remote shortcuts, badges, hidden titles, private libraries) reachable from the first page.
 
@@ -78,4 +81,4 @@ The history is the official app's, with this fork's changes on top, so `git diff
 
 GPL-2.0, as for Jellyfin. See [LICENSE](LICENSE). Jellyfin is a trademark of its respective owners.
 
-The icon is modified from the [Jellyfin](https://jellyfin.org) icon (center shape replaced with a setting sun, colors changed) and is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The Solfin name and icon are not Jellyfin's. The icon is modified from the [Jellyfin](https://jellyfin.org) icon (center shape replaced with a setting sun, colors changed) and is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
