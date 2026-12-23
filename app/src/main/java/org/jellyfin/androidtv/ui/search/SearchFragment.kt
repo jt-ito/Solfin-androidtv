@@ -10,6 +10,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.mutableIntStateOf
 import org.jellyfin.androidtv.ui.shared.sidemenu.ProvideContentFocus
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +51,12 @@ import org.koin.core.parameter.parametersOf
 class SearchFragment : Fragment() {
 	companion object {
 		const val EXTRA_QUERY = "query"
+
+		/** The row with the space bar, counted from the first letter row. */
+		private const val KEYBOARD_BOTTOM_ROW = 3
 	}
 
+	@OptIn(ExperimentalComposeUiApi::class)
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -54,6 +69,11 @@ class SearchFragment : Fragment() {
 		ProvideContentFocus(textInputFocusRequester)
 		val resultFocusRequester = remember { FocusRequester() }
 		val speechRecognizerAvailability = rememberSpeechRecognizerAvailability()
+		val view = LocalView.current
+		val keyboard = LocalSoftwareKeyboardController.current
+		// ponytail: the keyboard does not say where its cursor is, so it is followed from the arrows pressed. It opens on
+		// the first letter row (0) with its suggestions above (-1). A keyboard laid out otherwise closes a row early or late
+		var keyboardRow by remember { mutableIntStateOf(0) }
 
 		LaunchedEffect(Unit) {
 			val extraQuery = arguments?.getString(EXTRA_QUERY)
@@ -78,7 +98,7 @@ class SearchFragment : Fragment() {
 				modifier = Modifier
 					.focusRestorer()
 					.focusGroup()
-					.padding(horizontal = 48.dp)
+					.padding(start = 48.dp, end = 128.dp)
 			) {
 				if (speechRecognizerAvailability) {
 					SearchVoiceInput(
@@ -104,6 +124,29 @@ class SearchFragment : Fragment() {
 					},
 					modifier = Modifier
 						.weight(1f)
+						// The keyboard keeps every arrow to itself, so pressing up never reaches the results above it. See
+						// them first and close the keyboard when up is pressed on its topmost row
+						.onPreInterceptKeyBeforeSoftKeyboard { event ->
+							val imeShown = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+							val up = event.key == Key.DirectionUp
+							val down = event.key == Key.DirectionDown
+							if (!imeShown || !(up || down)) {
+								if (!imeShown) keyboardRow = 0
+								false
+							} else if (up && keyboardRow == -1 && searchFragmentDelegate.rowsAdapter.size() > 0) {
+								if (event.type == KeyEventType.KeyDown) {
+									keyboard?.hide()
+									resultFocusRequester.requestFocus()
+									keyboardRow = 0
+								}
+								true
+							} else {
+								if (event.type == KeyEventType.KeyDown) {
+									keyboardRow = (keyboardRow + if (up) -1 else 1).coerceIn(-1, KEYBOARD_BOTTOM_ROW)
+								}
+								false
+							}
+						}
 						.focusRequester(textInputFocusRequester),
 				)
 			}

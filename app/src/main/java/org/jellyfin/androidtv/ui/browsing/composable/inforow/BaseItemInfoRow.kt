@@ -39,6 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun InfoRowDate(
@@ -118,6 +119,9 @@ fun InfoRowSeriesStatus(
 fun BaseItemInfoRowRuntime(
 	runTime: Duration,
 ) {
+	// Series report a runtime of zero, which would read "0:00"
+	if (runTime < 1.seconds) return
+
 	InfoRowItem(
 		icon = ImageVector.vectorResource(id = R.drawable.ic_time),
 		contentDescription = null,

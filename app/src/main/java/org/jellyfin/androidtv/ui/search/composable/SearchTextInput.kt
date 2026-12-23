@@ -46,7 +46,7 @@ fun SearchTextInput(
 
 	ProvideTextStyle(
 		LocalTextStyle.current.copy(
-			color = color.second,
+			color = JellyfinTheme.colorScheme.onBackground,
 			fontSize = 16.sp,
 		)
 	) {

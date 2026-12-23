@@ -26,6 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -94,6 +102,8 @@ fun StartupTextField(
 	val colors = JellyfinTheme.colorScheme
 	var focused by remember { mutableStateOf(false) }
 	val shape = RoundedCornerShape(16.dp)
+	val focusManager = LocalFocusManager.current
+	val keyboard = LocalSoftwareKeyboardController.current
 
 	BasicTextField(
 		value = value,
@@ -104,7 +114,10 @@ fun StartupTextField(
 		cursorBrush = SolidColor(colors.onBackground),
 		visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
 		keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboardType, imeAction = imeAction),
-		keyboardActions = KeyboardActions(onAny = { onImeAction() }),
+		keyboardActions = KeyboardActions(
+			onNext = { focusManager.moveFocus(FocusDirection.Down) },
+			onDone = { onImeAction() },
+		),
 		modifier = modifier
 			.widthIn(min = 360.dp, max = 560.dp)
 			.fillMaxWidth()
@@ -112,7 +125,19 @@ fun StartupTextField(
 			.clip(shape)
 			.background(colors.onBackground.copy(alpha = if (focused) 0.14f else 0.08f))
 			.border(if (focused) 3.dp else 2.dp, if (focused) colors.buttonFocused else colors.onBackground.copy(alpha = 0.25f), shape)
-			.onFocusChanged { focused = it.isFocused },
+			.onFocusChanged { focused = it.isFocused }
+			// A text field keeps the D-pad for itself, which traps a remote in it: up and down leave the field, and OK
+			// brings the keyboard back after it was closed.
+			.onPreviewKeyEvent { event ->
+				val up = event.type == KeyEventType.KeyUp
+				when (event.key) {
+					Key.DirectionUp -> if (!up) focusManager.moveFocus(FocusDirection.Up)
+					Key.DirectionDown -> if (!up) focusManager.moveFocus(FocusDirection.Down)
+					Key.DirectionCenter -> if (up) keyboard?.show()
+					else -> return@onPreviewKeyEvent false
+				}
+				true
+			},
 		decorationBox = { field ->
 			Box(modifier = Modifier.height(60.dp).padding(horizontal = 20.dp).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
 				field()

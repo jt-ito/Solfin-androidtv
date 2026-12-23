@@ -61,6 +61,8 @@ private const val POSTER_HEIGHT = 400
 class PauseScreen(
 	private val parent: ViewGroup,
 	private val controller: () -> PlaybackController?,
+	/** While this is true something else is on screen (the episode panel), which the title card must not cover. */
+	private val covered: () -> Boolean = { false },
 ) {
 	private var item by mutableStateOf<BaseItemDto?>(null)
 	private var enabled = false
@@ -77,7 +79,7 @@ class PauseScreen(
 	private val check = object : Runnable {
 		override fun run() {
 			val paused = controller()?.isPaused == true
-			if (paused && enabled) {
+			if (paused && enabled && !covered()) {
 				if (pausedSince == 0L) pausedSince = System.currentTimeMillis()
 				if (view.visibility != View.VISIBLE && System.currentTimeMillis() - pausedSince >= DELAY_MS) {
 					item = controller()?.currentlyPlayingItem

@@ -40,6 +40,9 @@
 
         <item name="android:popupMenuStyle">@style/PopupMenu</item>
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
+        <item name="android:dropDownListViewStyle">@style/PopupList</item>
+        <item name="android:alertDialogTheme">@style/Theme.Jellyfin.Alert</item>
+        <item name="alertDialogTheme">@style/Theme.Jellyfin.Alert</item>
 
         <!-- Rounding Values -->
         <item name="cardRounding">4dp</item>
@@ -85,6 +88,14 @@
         <item name="tile_port_time_bg">@color/spanish_blue</item>
 
         <item name="android:dialogTheme">@style/Theme.Jellyfin.Dialog</item>
+    </style>
+
+    <style name="Theme.Jellyfin.Alert" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/popup_menu_back</item>
+        <item name="colorAccent">#22D3EE</item>
+        <item name="android:colorAccent">#22D3EE</item>
+        <item name="android:colorControlHighlight">#668B5CF6</item>
+        <item name="colorControlHighlight">#668B5CF6</item>
     </style>
 
     <style name="Theme.Jellyfin.Dialog" parent="Theme.AppCompat.Dialog">

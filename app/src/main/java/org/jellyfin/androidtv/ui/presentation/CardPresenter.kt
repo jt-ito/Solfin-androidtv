@@ -381,6 +381,9 @@ internal fun CardViewHolderContent(
 				}
 			},
 			modifier = Modifier
+				// Room for the focused card to grow (ItemCard scales it by 6%): past its own frame the corners are
+				// sliced off and it covers the card beside it
+				.padding(horizontal = if (highlight) size.width * 0.035f else 0.dp, vertical = if (highlight) size.height * 0.035f else 0.dp)
 				.size(size)
 		)
 	}

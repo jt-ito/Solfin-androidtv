@@ -11,6 +11,8 @@ open class CustomListRowPresenter @JvmOverloads constructor(
 ) : ListRowPresenter() {
 	init {
 		headerPresenter = CustomRowHeaderPresenter()
+		// Leanback's own corner clipping is tighter than the cards' and cuts their focus outline
+		enableChildRoundedCorners(false)
 	}
 
 	override fun isUsingDefaultShadow() = false

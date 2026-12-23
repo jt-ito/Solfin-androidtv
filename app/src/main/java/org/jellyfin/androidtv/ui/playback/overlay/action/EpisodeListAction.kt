@@ -14,6 +14,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
+import org.jellyfin.androidtv.ui.playback.overlay.showPlayerMenu
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.api.client.extensions.tvShowsApi
@@ -120,18 +121,13 @@ class EpisodeListAction(
 			}.onFailure { Timber.w(it, "Could not load the seasons") }.getOrDefault(emptyList())
 
 			removePopup()
-			popup = PopupMenu(context, view, Gravity.END).apply {
-				seasons.forEachIndexed { index, season ->
-					menu.add(0, index, index, season.name ?: context.getString(R.string.lbl_seasons))
-				}
-
-				setOnMenuItemClickListener { entry ->
-					showSeason(videoPlayerAdapter, context, view, current, seasons[entry.itemId].id)
-					true
-				}
-				setOnDismissListener { popup = null }
-			}
-			popup?.show()
+			showPlayerMenu(
+				context,
+				view,
+				items = seasons.mapIndexed { index, season -> index to (season.name ?: context.getString(R.string.lbl_seasons)) },
+				checkedId = seasons.indexOfFirst { it.id == current.seasonId },
+				onDismiss = {},
+			) { showSeason(videoPlayerAdapter, context, view, current, seasons[it].id) }
 		}
 	}
 

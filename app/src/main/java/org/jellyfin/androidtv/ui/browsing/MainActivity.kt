@@ -1,12 +1,20 @@
 package org.jellyfin.androidtv.ui.browsing
 
 import android.content.Intent
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayReactionsOverlay
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.FocusFinder
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.blur
 import androidx.leanback.widget.BaseGridView
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -97,14 +105,17 @@ class MainActivity : FragmentActivity() {
 					AppBackground()
 					// The menu at the side, on every screen but the ones that fill the display (the player)
 					val menuVisible = rememberSideMenuVisible(navigationRepository)
+					var menuExpanded by remember { mutableStateOf(false) }
+					val screenBlur by animateDpAsState(if (menuVisible && menuExpanded) 14.dp else 0.dp, tween(180), label = "screenBlur")
 					Box(modifier = Modifier.fillMaxSize()) {
 						Row(modifier = Modifier.fillMaxSize()) {
-							if (menuVisible) SideMenu(onLeave = ::focusContent)
+							if (menuVisible) SideMenu(onLeave = ::focusContent, onExpandedChange = { menuExpanded = it })
 
 							AppNavigationHost(
 								modifier = Modifier
 									.weight(1f)
 									.fillMaxSize()
+									.blur(screenBlur)
 									.focusProperties {
 										// Left goes to the menu from the screen only when it is meant to (see opensSideMenu)
 										onExit = {
@@ -124,6 +135,7 @@ class MainActivity : FragmentActivity() {
 						}
 					}
 					InAppScreensaver()
+					SyncPlayReactionsOverlay()
 					MaintenanceOverlay()
 					MainActivitySettings()
 				}

@@ -258,6 +258,12 @@ class ToridameRepository(
 	private fun JSONObject.optDoubleOrNull(name: String) = if (isNull(name) || !has(name)) null else optDouble(name)
 
 	/** The answer text, or null when the server had nothing (no content) or refused. */
+	/** Shows an emoji to everyone in the watch party. */
+	suspend fun react(emoji: String) {
+		runCatching { send("POST", "SyncPlay/Reaction", JSONObject().put("Emoji", emoji).toString()) }
+			.onFailure { Timber.w(it, "Could not send the reaction") }
+	}
+
 	private suspend fun getJson(path: String): String? = send("GET", path).takeIf { it.code in OK_RANGE && it.code != HTTP_NO_CONTENT }
 		?.body?.takeIf { it.isNotBlank() }
 

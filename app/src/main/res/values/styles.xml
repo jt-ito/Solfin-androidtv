@@ -81,11 +81,16 @@
 
     <style name="PopupMenu" parent="android:Widget.Material.PopupMenu">
         <item name="android:popupBackground">@drawable/popup_menu_back</item>
-        <item name="android:textColor">@color/indigo_dye</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="PopupList" parent="android:Widget.Material.ListView.DropDown">
+        <item name="android:listSelector">@drawable/popup_menu_selector</item>
+        <item name="android:divider">@null</item>
     </style>
 
     <style name="PopupWindow" parent="android:Widget.Material.PopupWindow">
         <item name="android:popupBackground">@drawable/popup_menu_back</item>
-        <item name="android:textColor">@color/indigo_dye</item>
+        <item name="android:textColor">@color/white</item>
     </style>
 </resources>

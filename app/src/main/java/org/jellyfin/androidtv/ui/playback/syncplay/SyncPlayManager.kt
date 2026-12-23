@@ -91,6 +91,9 @@ class SyncPlayManager(
 
 	private val _group = MutableStateFlow<GroupInfoDto?>(null)
 
+	/** The name of who is signed in, as the other members of a group see them. */
+	val userName: String? get() = userRepository.currentUser.value?.name
+
 	/** The group this device is in, or null. */
 	val group: StateFlow<GroupInfoDto?> = _group
 
@@ -272,6 +275,7 @@ class SyncPlayManager(
 	}
 
 	private fun leaveLocal() {
+		SyncPlayReactions.clear()
 		if (_group.value == null) return
 		_group.value = null
 		timeJob?.cancel()
@@ -347,8 +351,14 @@ class SyncPlayManager(
 					resetState()
 				}
 				is SyncPlayLibraryAccessDeniedUpdate -> toast("You don't have access to everything in that watch party")
-				is SyncPlayUserJoinedUpdate -> toast("${update.data} joined")
-				is SyncPlayUserLeftUpdate -> toast("${update.data} left")
+				is SyncPlayUserJoinedUpdate -> {
+					_group.value = _group.value?.let { it.copy(participants = (it.participants + update.data).distinct()) }
+					toast("${update.data} joined")
+				}
+				is SyncPlayUserLeftUpdate -> {
+					_group.value = _group.value?.let { it.copy(participants = it.participants - update.data) }
+					toast("${update.data} left")
+				}
 				is SyncPlayPlayQueueUpdate -> if (_group.value != null) onPlayQueue(update.data)
 				else -> Unit
 			}

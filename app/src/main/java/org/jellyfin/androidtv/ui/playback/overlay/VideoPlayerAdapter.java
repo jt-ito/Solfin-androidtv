@@ -108,6 +108,11 @@ public class VideoPlayerAdapter extends PlayerAdapter {
         return StreamHelper.getAudioStreams(playbackController.getCurrentMediaSource()).size() > 1;
     }
 
+    public boolean hasVersions() {
+        org.jellyfin.sdk.model.api.BaseItemDto item = playbackController.getCurrentlyPlayingItem();
+        return item != null && item.getMediaSources() != null && item.getMediaSources().size() > 1;
+    }
+
     boolean hasNextItem() {
         return playbackController.hasNextItem();
     }

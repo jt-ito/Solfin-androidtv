@@ -46,6 +46,9 @@ import org.jellyfin.androidtv.ui.playback.overlay.action.PreviousLiveTvChannelAc
 import org.jellyfin.androidtv.ui.playback.overlay.action.RecordAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.RewindAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SelectAudioAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.SelectVideoAction;
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager;
+import org.jellyfin.androidtv.ui.playback.overlay.action.SyncPlayReactAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SelectQualityAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SettingsMenuAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SkipNextAction;
@@ -72,6 +75,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private SkipPreviousAction skipPreviousAction;
     private SkipNextAction skipNextAction;
     private SelectAudioAction selectAudioAction;
+    private SelectVideoAction selectVideoAction;
+    private SyncPlayReactAction reactAction;
     private ClosedCaptionsAction closedCaptionsAction;
     private SelectQualityAction selectQualityAction;
     private PlaybackSpeedAction playbackSpeedAction;
@@ -130,6 +135,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         closedCaptionsAction.removePopup();
         playbackSpeedAction.dismissPopup();
         selectAudioAction.dismissPopup();
+        selectVideoAction.dismissPopup();
+        reactAction.dismissPopup();
         selectQualityAction.dismissPopup();
         zoomAction.dismissPopup();
         settingsMenuAction.removePopup();
@@ -239,6 +246,10 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         skipNextAction = new SkipNextAction(context);
         selectAudioAction = new SelectAudioAction(context, this);
         selectAudioAction.setLabels(new String[]{context.getString(R.string.lbl_audio_track)});
+        selectVideoAction = new SelectVideoAction(context, this);
+        selectVideoAction.setLabels(new String[]{context.getString(R.string.lbl_version)});
+        reactAction = new SyncPlayReactAction(context, this);
+        reactAction.setLabels(new String[]{context.getString(R.string.syncplay_react)});
         closedCaptionsAction = new ClosedCaptionsAction(context, this);
         closedCaptionsAction.setLabels(new String[]{context.getString(R.string.lbl_subtitle_track)});
         selectQualityAction = new SelectQualityAction(context, this, KoinJavaComponent.get(UserPreferences.class));
@@ -304,7 +315,11 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         Context context = getContext();
 
         if (playerAdapter.hasSubs()) side.add(closedCaptionsAction);
-        if (playerAdapter.hasMultiAudio()) menu.add(new Pair<>(context.getString(R.string.lbl_audio_track), selectAudioAction));
+        // Beside the subtitles rather than behind the gear, and only when there is something to pick from
+        if (playerAdapter.hasMultiAudio()) side.add(selectAudioAction);
+        if (playerAdapter.hasVersions()) side.add(selectVideoAction);
+        // Only in a watch party, where there is someone to react to
+        if (KoinJavaComponent.<SyncPlayManager>get(SyncPlayManager.class).getGroup().getValue() != null) side.add(reactAction);
 
         if (playerAdapter.isLiveTv()) {
             side.add(channelBarChannelAction);

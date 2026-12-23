@@ -38,7 +38,7 @@ fun ItemCard(
 				scaleX = scale
 				scaleY = scale
 			}
-			.then(if (focused) Modifier.shadow(12.dp, shape, ambientColor = ring, spotColor = ring) else Modifier)
+			.then(if (focused) Modifier.shadow(6.dp, shape, ambientColor = ring, spotColor = ring) else Modifier)
 			.clip(shape)
 			.background(JellyfinTheme.colorScheme.surface, shape)
 			.then(if (focused) Modifier.border(3.dp, ring, shape) else Modifier.border(0.dp, Color.Transparent, shape))

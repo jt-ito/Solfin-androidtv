@@ -1,14 +1,14 @@
 package org.jellyfin.androidtv.ui.playback.overlay.action
 
 import android.content.Context
-import android.view.Gravity
 import android.view.View
-import android.widget.PopupMenu
+import android.widget.ListPopupWindow
 import android.widget.Toast
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
+import org.jellyfin.androidtv.ui.playback.overlay.showPlayerMenu
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
 import org.jellyfin.sdk.model.api.MediaStreamType
 import timber.log.Timber
@@ -17,7 +17,7 @@ class ClosedCaptionsAction(
 	context: Context,
 	customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
 ) : CustomAction(context, customPlaybackTransportControlGlue) {
-	private var popup: PopupMenu? = null
+	private var popup: ListPopupWindow? = null
 
 	init {
 		initializeWithIcon(R.drawable.ic_select_subtitle)
@@ -37,33 +37,19 @@ class ClosedCaptionsAction(
 
 		videoPlayerAdapter.leanbackOverlayFragment.setFading(false)
 		removePopup()
-		popup = PopupMenu(context, view, Gravity.END).apply {
-			with(menu) {
-				var order = 0
-				add(0, -1, order++, context.getString(R.string.lbl_none)).apply {
-					isChecked = playbackController.subtitleStreamIndex == -1
-				}
-
-				for (sub in playbackController.currentMediaSource.mediaStreams.orEmpty()) {
-					if (sub.type != MediaStreamType.SUBTITLE) continue
-
-					add(0, sub.index, order++, sub.displayTitle).apply {
-						isChecked = sub.index == playbackController.subtitleStreamIndex
-					}
-				}
-
-				setGroupCheckable(0, true, false)
-			}
-			setOnDismissListener {
+		val tracks = playbackController.currentMediaSource.mediaStreams.orEmpty()
+			.filter { it.type == MediaStreamType.SUBTITLE }
+			.map { it.index to it.displayTitle.orEmpty() }
+		popup = showPlayerMenu(
+			context,
+			view,
+			items = listOf(-1 to context.getString(R.string.lbl_none)) + tracks,
+			checkedId = playbackController.subtitleStreamIndex,
+			onDismiss = {
 				videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
 				popup = null
-			}
-			setOnMenuItemClickListener { item ->
-				playbackController.setSubtitleIndex(item.itemId)
-				true
-			}
-		}
-		popup?.show()
+			},
+		) { playbackController.setSubtitleIndex(it) }
 	}
 
 	fun removePopup() {

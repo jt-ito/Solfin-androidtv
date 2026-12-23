@@ -144,6 +144,7 @@ fun SideMenu(
 	modifier: Modifier = Modifier,
 	/** Moves the focus back to the screen next to the menu. */
 	onLeave: () -> Unit = {},
+	onExpandedChange: (Boolean) -> Unit = {},
 ) {
 	val navigationRepository = koinInject<NavigationRepository>()
 	val userRepository = koinInject<UserRepository>()
@@ -198,6 +199,9 @@ fun SideMenu(
 	// Back from the menu goes back to what was on screen, instead of leaving the app
 	BackHandler(expanded) { leave() }
 
+	// The screen is blurred while the menu is open over it, so that its text does not read as part of the menu
+	LaunchedEffect(expanded) { onExpandedChange(expanded) }
+
 	// Once another screen has opened (a random title, a search...), the menu closes if the screen did not take the focus
 	LaunchedEffect(destination) {
 		if (expanded) {
@@ -250,7 +254,8 @@ fun SideMenu(
 		val available = maxHeight - MenuPadding * 2 - GroupGaps
 		val itemHeight = ((available - ItemSpacing * (itemCount - 1)) / itemCount).coerceIn(MinItemHeight, ItemHeight)
 
-		// See-through: only a soft shade of the theme's dark color behind the labels, fading out to the right
+		// A dark shade of the theme behind the labels, fading out to the right. Together with the blur of the screen (which
+		// Android below 12 does not have) it keeps the labels apart from what is underneath
 		val shade = JellyfinTheme.colorScheme.background
 		Column(
 			modifier = Modifier
@@ -259,8 +264,8 @@ fun SideMenu(
 				.fillMaxHeight()
 				.background(
 					Brush.horizontalGradient(
-						0f to shade.copy(alpha = 0.7f * backdrop),
-						0.6f to shade.copy(alpha = 0.45f * backdrop),
+						0f to shade.copy(alpha = 0.95f * backdrop),
+						0.75f to shade.copy(alpha = 0.85f * backdrop),
 						1f to Color.Transparent,
 					)
 				)

@@ -238,7 +238,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             playbackController.init(new VideoManager(requireActivity(), view, helper), this);
         }
 
-        pauseScreen = new PauseScreen((ViewGroup) binding.getRoot(), () -> playbackControllerContainer.getValue().getPlaybackController());
+        pauseScreen = new PauseScreen((ViewGroup) binding.getRoot(), () -> playbackControllerContainer.getValue().getPlaybackController(), () -> mPopupPanelVisible);
     }
 
     @Override
@@ -1298,7 +1298,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
      */
     public void showEpisodePanel(String title, List<BaseItemDto> episodes, int currentIndex, String otherLabel, Runnable onOtherSeasons) {
         ArrayObjectAdapter episodeAdapter = new ArrayObjectAdapter(new CardPresenter(true, 110));
-        episodeAdapter.add(new GridButtonBaseRowItem(new GridButton(0, otherLabel, R.drawable.ic_folder)));
+        episodeAdapter.add(new GridButtonBaseRowItem(new GridButton(0, otherLabel, R.drawable.ic_seasons_lucide)));
         for (BaseItemDto episode : episodes) {
             episodeAdapter.add(new EpisodePanelRowItem(episode));
         }

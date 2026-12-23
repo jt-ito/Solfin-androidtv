@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.data.eventhandling
 
 import android.content.Context
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayReactions
 import android.media.AudioManager
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
@@ -157,8 +158,17 @@ class SocketHandler(
 				val header by message
 				val text by message
 				val string by message
+				val sender by message
 
-				onDisplayMessage(header, text ?: string)
+				if (header == SyncPlayReactions.HEADER) {
+					val emoji = text ?: return@onEach
+					val name = sender.orEmpty()
+					withContext(Dispatchers.Main) {
+						SyncPlayReactions.receive(name, emoji, own = name == syncPlayManager.userName)
+					}
+				} else {
+					onDisplayMessage(header, text ?: string)
+				}
 			}
 			.launchIn(coroutineScope)
 	}

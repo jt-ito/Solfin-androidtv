@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.home
 
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.androidtv.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +89,7 @@ fun HomeHeader(
 		val preview = libraryPreview?.takeIf { isLibrary && it.libraryId == item?.id }
 		val details = when {
 			item == null -> ""
-			isLibrary -> preview?.let { stringResource(R.string.home_header_titles, it.count) }.orEmpty()
+			isLibrary -> preview?.let { pluralStringResource(R.plurals.home_header_titles, it.count, it.count) }.orEmpty()
 			else -> quickDetails(item)
 		}
 		val overview = when {

@@ -22,6 +22,8 @@ class PositionableListRowPresenter : CustomListRowPresenter {
 		if (holder !is ViewHolder) return
 
 		viewHolder = holder
+		// The focused card grows; without this room it covers its neighbours (the other-seasons card among them)
+		holder.gridView?.horizontalSpacing = (CARD_SPACING_DP * holder.view.resources.displayMetrics.density).toInt()
 	}
 
 	var position: Int
@@ -30,4 +32,8 @@ class PositionableListRowPresenter : CustomListRowPresenter {
 			Timber.d("Setting position to $value")
 			viewHolder?.gridView?.selectedPosition = value
 		}
+
+	private companion object {
+		const val CARD_SPACING_DP = 14
+	}
 }

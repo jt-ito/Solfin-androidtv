@@ -446,7 +446,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                     }
                     mDetailsOverviewRow.setInfoItem1(firstRow);
 
-                    if ((item.getRunTimeTicks() != null && item.getRunTimeTicks() > 0) || item.getRunTimeTicks() != null) {
+                    if (item.getRunTimeTicks() != null && item.getRunTimeTicks() > 0) {
                         mDetailsOverviewRow.setInfoItem2(new InfoItem(getString(R.string.lbl_runs), getRunTime()));
                         ClockBehavior clockBehavior = userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior());
                         if (clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_MENUS) {
