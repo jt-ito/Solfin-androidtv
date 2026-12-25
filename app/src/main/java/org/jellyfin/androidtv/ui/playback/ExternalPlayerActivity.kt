@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.data.repository.ToridameRepository
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.ExternalAppRepository
 import org.jellyfin.androidtv.ui.playback.external.ExternalPlayData
@@ -56,6 +57,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 	private val dataRefreshService by inject<DataRefreshService>()
 	private val externalAppRepository by inject<ExternalAppRepository>()
 	private val api by inject<ApiClient>()
+	private val toridameRepository by inject<ToridameRepository>()
 
 	private var resultJob: Job? = null
 
@@ -101,16 +103,22 @@ class ExternalPlayerActivity : FragmentActivity() {
 			Toast.makeText(this, R.string.msg_no_playable_items, Toast.LENGTH_LONG).show()
 			finish()
 		} else {
-			playItem(item, mediaSource, position)
+			lifecycleScope.launch { playItem(item, mediaSource, position) }
 		}
 	}
 
-	private fun playItem(item: BaseItemDto, mediaSource: MediaSourceInfo, position: Duration) {
+	private suspend fun playItem(item: BaseItemDto, mediaSource: MediaSourceInfo, position: Duration) {
+		// The other app cannot send our sign-in header. Hand it the token only when the server insists on one.
+		val signIn = toridameRepository.customization().features["signInForMedia"] == true
+		fun String.forPlayer() = toUri().let { uri ->
+			if (signIn) uri.buildUpon().appendQueryParameter("ApiKey", api.accessToken).build() else uri
+		}
+
 		val videoUrl = api.videosApi.getVideoStreamUrl(
 			itemId = item.id,
 			mediaSourceId = mediaSource.id,
 			static = true,
-		).toUri()
+		).forPlayer()
 
 		val playIntent = Intent(Intent.ACTION_VIEW).apply {
 			val mediaType = when (item.mediaType) {
@@ -157,7 +165,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 						routeMediaSourceId = mediaSource.id.toString(),
 						routeIndex = mediaStream.index,
 						routeFormat = format,
-					).toUri()
+					).forPlayer()
 
 					ExternalPlayData.Subtitle(
 						mediaStream = mediaStream,

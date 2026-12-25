@@ -27,6 +27,8 @@ import org.jellyfin.playback.media3.session.MediaSessionOptions
 import org.jellyfin.playback.media3.session.media3SessionPlugin
 import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.okhttp.OkHttpFactory
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.scope.Scope
@@ -49,7 +51,24 @@ val playbackModule = module {
 			requestTimeout = Duration.ZERO
 		)
 
-		OkHttpDataSource.Factory(okHttpFactory.createClient(httpClientOptions))
+		// Media requests carry the sign-in, which a server can be set to require. Only for that server: trailers and
+		// other addresses elsewhere never see the token.
+		val api = get<ApiClient>()
+		val client = okHttpFactory.createClient(httpClientOptions).newBuilder()
+			.addInterceptor { chain ->
+				val request = chain.request()
+				val token = api.accessToken
+				val server = api.baseUrl?.toHttpUrlOrNull()
+				val toServer = server != null && request.url.scheme == server.scheme &&
+					request.url.host == server.host && request.url.port == server.port
+				chain.proceed(
+					if (token == null || !toServer || request.header("Authorization") != null) request
+					else request.newBuilder().header("Authorization", "MediaBrowser Token=\"$token\"").build()
+				)
+			}
+			.build()
+
+		OkHttpDataSource.Factory(client)
 	}
 
 	single { createPlaybackManager() }

@@ -83,7 +83,12 @@ class SdkPlaybackHelper(
 						fields = ItemRepository.itemFields
 					)
 
-					response.items
+					// The server only lists the default version of an episode, put the chosen one back
+					val first = response.items.firstOrNull()
+					if (first != null && first.id != mainItem.id && !mainItem.mediaSources.isNullOrEmpty() &&
+						first.indexNumber == mainItem.indexNumber && first.parentIndexNumber == mainItem.parentIndexNumber
+					) listOf(mainItem) + response.items.drop(1)
+					else response.items
 				} else {
 					listOf(mainItem)
 				}
