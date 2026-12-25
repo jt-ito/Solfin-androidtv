@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.ObjectAdapter
+import kotlinx.coroutines.delay
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.model.AppNotification
 import org.jellyfin.androidtv.ui.GridButton
@@ -92,14 +94,21 @@ fun HomeRows(
 	val defaultSpec = LocalBringIntoViewSpec.current
 	val rowToTop = remember(density) { RowToTopSpec(with(density) { ROW_HEADER_SLOT.toPx() }) }
 
-	// The rows come in one by one, and start out empty: focus the first card as soon as there is one, but only once
+	// The rows come in one by one, in any order, and start out empty: keep the focus on the first card there is until a
+	// button is pressed
 	val requester = remember { FocusRequester() }
-	var hasFocused by remember { mutableStateOf(false) }
-	var loadedRows by remember { mutableIntStateOf(0) }
-	LaunchedEffect(loadedRows) {
-		if (loadedRows > 0 && !hasFocused) {
+	var hasFocus by remember { mutableStateOf(false) }
+	var isUsed by remember { mutableStateOf(false) }
+	var firstLoaded by remember { mutableIntStateOf(Int.MAX_VALUE) }
+	LaunchedEffect(firstLoaded) {
+		if (firstLoaded == Int.MAX_VALUE) return@LaunchedEffect
+		repeat(FOCUS_ATTEMPTS) { attempt ->
+			if (isUsed || (hasFocus && attempt > 0)) return@LaunchedEffect
 			listState.scrollToItem(0)
-			hasFocused = runCatching { requester.requestFocus() }.getOrDefault(false)
+			// Asking for it does nothing while the row is not on screen yet, or the window does not have the focus
+			withFrameNanos {}
+			runCatching { requester.requestFocus() }
+			delay(FOCUS_RETRY_MS)
 		}
 	}
 
@@ -109,18 +118,24 @@ fun HomeRows(
 			contentPadding = PaddingValues(bottom = 64.dp),
 			verticalArrangement = Arrangement.spacedBy(ROW_SPACING),
 			modifier = modifier
+				.onFocusChanged { hasFocus = it.hasFocus }
 				.onPreviewKeyEvent {
+					isUsed = true
 					if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) controller.onMenuKey() else false
 				}
-				.focusRequester(requester)
 				.focusRestorer()
 				.focusGroup(),
 		) {
-			itemsIndexed(rows, key = { _, row -> System.identityHashCode(row) }) { _, row ->
+			itemsIndexed(rows, key = { _, row -> System.identityHashCode(row) }) { index, row ->
 				if (row is ListRow) {
 					// Sideways scrolling needs the usual behaviour again
 					CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-						HomeRow(controller, row, onLoaded = { loadedRows++ })
+						HomeRow(
+							controller = controller,
+							row = row,
+							onLoaded = { firstLoaded = minOf(firstLoaded, index) },
+							modifier = if (index == firstLoaded) Modifier.focusRequester(requester) else Modifier,
+						)
 					}
 				}
 			}
@@ -130,7 +145,7 @@ fun HomeRows(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun HomeRow(controller: HomeRowsController, row: ListRow, onLoaded: () -> Unit) {
+private fun HomeRow(controller: HomeRowsController, row: ListRow, onLoaded: () -> Unit, modifier: Modifier = Modifier) {
 	val items by row.adapter.snapshotState()
 	LaunchedEffect(items.isNotEmpty()) { if (items.isNotEmpty()) onLoaded() }
 	val presenter = remember(row) { row.adapter.presenterSelector.getPresenter(null) as? CardPresenter }
@@ -153,7 +168,7 @@ private fun HomeRow(controller: HomeRowsController, row: ListRow, onLoaded: () -
 		LazyRow(
 			contentPadding = PaddingValues(horizontal = ROW_START_PADDING - FOCUS_PADDING),
 			horizontalArrangement = Arrangement.spacedBy(CARD_SPACING),
-			modifier = Modifier.focusRestorer(),
+			modifier = modifier.focusRestorer(),
 		) {
 			itemsIndexed(items) { _, item ->
 				HomeRowItem(controller, row, item, presenter)
@@ -277,4 +292,6 @@ private fun ObjectAdapter.snapshotState(): State<List<Any?>> {
 private fun ObjectAdapter.snapshot(): List<Any?> = List(size()) { get(it) }
 
 private const val FOCUS_SCALE = 1.06f
+private const val FOCUS_ATTEMPTS = 30
+private const val FOCUS_RETRY_MS = 100L
 private val DEFAULT_PRESENTER = CardPresenter()

@@ -61,8 +61,10 @@ private const val POSTER_HEIGHT = 400
 class PauseScreen(
 	private val parent: ViewGroup,
 	private val controller: () -> PlaybackController?,
-	/** While this is true something else is on screen (the episode panel), which the title card must not cover. */
-	private val covered: () -> Boolean = { false },
+	/** While this is true something else is on screen (the episode panel, a menu), which the title card must not cover. */
+	private val covered: () -> Boolean,
+	/** The controls make way for the title card: it would lie over them, and say the title twice. */
+	private val hideControls: () -> Unit,
 ) {
 	private var item by mutableStateOf<BaseItemDto?>(null)
 	private var enabled = false
@@ -82,6 +84,7 @@ class PauseScreen(
 			if (paused && enabled && !covered()) {
 				if (pausedSince == 0L) pausedSince = System.currentTimeMillis()
 				if (view.visibility != View.VISIBLE && System.currentTimeMillis() - pausedSince >= DELAY_MS) {
+					hideControls()
 					item = controller()?.currentlyPlayingItem
 					view.visibility = View.VISIBLE
 				}
@@ -95,6 +98,12 @@ class PauseScreen(
 
 	init {
 		parent.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+	}
+
+	/** A button was pressed: the card goes, and only comes back when nothing has been pressed for a while. */
+	fun onUserInteraction() {
+		pausedSince = 0L
+		view.visibility = View.GONE
 	}
 
 	fun start() {

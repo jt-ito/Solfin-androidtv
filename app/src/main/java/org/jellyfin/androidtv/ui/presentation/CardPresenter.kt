@@ -354,10 +354,7 @@ internal fun CardViewHolderContent(
 						item = baseItem,
 						footer = {
 							if (showInfo && title != null) {
-								val focusModifier = if (focused) Modifier.basicMarquee(
-									iterations = Int.MAX_VALUE,
-									initialDelayMillis = 0,
-								) else Modifier
+								val focusModifier = if (focused) Modifier.titleMarquee() else Modifier
 
 								Box(
 									modifier = Modifier
@@ -389,10 +386,7 @@ internal fun CardViewHolderContent(
 	}
 
 	if (usePreview) {
-		val focusModifier = if (focused) Modifier.basicMarquee(
-			iterations = Int.MAX_VALUE,
-			initialDelayMillis = 0,
-		) else Modifier
+		val focusModifier = if (focused) Modifier.titleMarquee() else Modifier
 
 		ItemPreview(
 			card = { card() },
@@ -423,3 +417,9 @@ internal fun CardViewHolderContent(
 		card()
 	}
 }
+
+/**
+ * Shows the end of a title that does not fit, once. Scrolling on and on redraws the screen for as long as the card has
+ * the focus, which keeps a weak TV busy; the delay leaves out the cards that are only passed by.
+ */
+private fun Modifier.titleMarquee() = basicMarquee(iterations = 1, initialDelayMillis = 500)

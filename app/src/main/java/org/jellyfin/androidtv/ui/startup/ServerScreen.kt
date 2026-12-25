@@ -115,7 +115,6 @@ fun ServerScreen(
 					color = colors.listCaption,
 					textAlign = TextAlign.Center,
 				)
-				Spacer(Modifier.height(24.dp))
 			}
 
 			LazyRow(
@@ -144,7 +143,8 @@ fun ServerScreen(
 						current = false,
 						busy = false,
 						addTile = true,
-						avatarSize = AvatarSize,
+						// The warning takes room too: with the full size the server button does not fit on the screen
+						avatarSize = if (users.isEmpty()) AvatarSize * 0.7f else AvatarSize,
 						onClick = onAddUser,
 						onLongClick = null,
 					)

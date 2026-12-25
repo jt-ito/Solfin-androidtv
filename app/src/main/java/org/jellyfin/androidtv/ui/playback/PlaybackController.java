@@ -87,6 +87,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     protected VideoOptions mCurrentOptions;
     private int mDefaultAudioIndex = -1;
     protected boolean burningSubs = false;
+    private int streamSwitchRequest = 0;
 
     // The server does not update the subtitle delivery method when alwaysBurnInSubtitleWhenTranscoding
     // is set, so we need to assume subs are burned in when transcoding with the option enabled.
@@ -109,7 +110,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Runnable mReportLoop;
     private Handler mHandler;
 
-    private long mStartPosition = 0;
 
     // tmp position used when seeking
     private long mSeekPosition = -1;
@@ -554,9 +554,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         internalOptions.setAlwaysBurnInSubtitleWhenTranscoding(userPreferences.getValue().get(UserPreferences.Companion.getSubtitlesBurnDuringTranscode()));
         if (playbackRetries > 0 || (isLiveTv && !directStreamLiveTv)) internalOptions.setEnableDirectPlay(false);
         if (playbackRetries > 1) internalOptions.setEnableDirectStream(false);
-        if (mCurrentOptions != null) {
+        if (mCurrentOptions != null && item.getId().equals(mCurrentOptions.getItemId())) {
             internalOptions.setSubtitleStreamIndex(mCurrentOptions.getSubtitleStreamIndex());
             internalOptions.setAudioStreamIndex(mCurrentOptions.getAudioStreamIndex());
+        } else if ("".equals(videoQueueManager.getValue().getLastPlayedSubtitleLanguageIsoCode())) {
+            // The indexes mean nothing for another item, but subtitles that were turned off stay off
+            internalOptions.setSubtitleStreamIndex(-1);
         }
         if (forcedSubtitleIndex != null) {
             internalOptions.setSubtitleStreamIndex(forcedSubtitleIndex);
@@ -606,7 +609,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 }
             });
         } else {
-            playbackManager.getValue().getVideoStreamInfo(mFragment, internalOptions, position * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
+            playbackManager.getValue().prepareVideoStream(mFragment, internalOptions, position * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
                 @Override
                 public void onResponse(StreamInfo internalResponse) {
                     if (!isActive()) return;
@@ -659,7 +662,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
         mCurrentOptions.setAudioStreamIndex(null); // reset audio stream index to allow auto selection on new item
 
-        mStartPosition = position;
         mCurrentStreamInfo = response;
         mCurrentOptions.setMediaSourceId(response.getMediaSource().getId());
 
@@ -719,7 +721,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mFragment != null) mFragment.updateDisplay();
 
         if (mVideoManager != null) {
-            mVideoManager.setMediaStreamInfo(api.getValue(), response);
+            mVideoManager.setMediaStreamInfo(api.getValue(), response, position);
         }
 
         PlaybackControllerHelperKt.applyMediaSegments(this, item, () -> {
@@ -863,13 +865,53 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mCurrentOptions.setMediaSourceId(currentMediaSource.getId());
             mCurrentOptions.setAudioStreamIndex(index);
         } else {
-            startSpinner();
-            mCurrentOptions.setMediaSourceId(currentMediaSource.getId());
-            mCurrentOptions.setAudioStreamIndex(index);
-            stop();
-            playInternal(getCurrentlyPlayingItem(), mCurrentPosition, mCurrentOptions);
-            mPlaybackState = PlaybackState.BUFFERING;
+            switchStream(index, null);
         }
+    }
+
+    /**
+     * Asks the server for a stream with other audio or subtitles in it. What is playing goes on until that stream is
+     * ready: stopping first would leave the viewer waiting for as long as the server needs to start converting.
+     */
+    void switchStream(@Nullable Integer audioIndex, @Nullable Integer subtitleIndex) {
+        BaseItemDto item = getCurrentlyPlayingItem();
+        StreamInfo previous = mCurrentStreamInfo;
+        if (mFragment == null || item == null || previous == null) return;
+
+        refreshCurrentPosition();
+        VideoOptions options = buildExoPlayerOptions(subtitleIndex, null, item);
+        int audio = audioIndex != null ? audioIndex : getAudioStreamIndex();
+        if (audio >= 0) options.setAudioStreamIndex(audio);
+
+        int request = ++streamSwitchRequest;
+        playbackManager.getValue().prepareVideoStream(mFragment, options, mCurrentPosition * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
+            @Override
+            public void onResponse(StreamInfo response) {
+                // Something else may have been picked, or started to play, while the server was busy
+                if (!isActive() || mVideoManager == null || request != streamSwitchRequest || mCurrentStreamInfo != previous) return;
+
+                refreshCurrentPosition();
+                long position = mCurrentPosition;
+                stop();
+
+                // The position is only read from the player again once the new stream has started
+                startSpinner();
+                mSeekPosition = position;
+                mCurrentPosition = 0;
+                mCurrentOptions = options;
+                updateBurningSubs(response);
+                startItem(item, position, response);
+                if (mCurrentStreamInfo == response) mPlaybackState = PlaybackState.BUFFERING;
+                if (mFragment != null) mFragment.setCurrentTime(position);
+            }
+
+            @Override
+            public void onError(Exception exception) {
+                if (!isActive() || request != streamSwitchRequest || mFragment == null) return;
+                Timber.e(exception, "Unable to switch the stream");
+                Utils.showToast(mFragment.getContext(), mFragment.getString(R.string.msg_cannot_play));
+            }
+        });
     }
 
     public void pause() {
@@ -925,6 +967,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public void refreshStream() {
+        if (!isLiveTv) {
+            switchStream(null, mCurrentOptions.getSubtitleStreamIndex());
+            return;
+        }
+
         // get current timestamp first
         refreshCurrentPosition();
 
@@ -1077,7 +1124,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                     updateBurningSubs(response);
 
                     if (mVideoManager != null) {
-                        mVideoManager.setMediaStreamInfo(api.getValue(), response);
+                        // The stream itself starts at the new position
+                        mVideoManager.setMediaStreamInfo(api.getValue(), response, 0);
                         mVideoManager.start();
                     }
                 }
@@ -1301,25 +1349,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
     }
 
-    private void initialSeek(final long position) {
-        mHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mVideoManager == null)
-                    return;
-                if (mVideoManager.getDuration() <= 0) {
-                    // use mVideoManager.getDuration here for accurate results
-                    // wait until we have valid duration
-                    mHandler.postDelayed(this, 25);
-                } else if (mVideoManager.isSeekable()) {
-                    seek(position);
-                } else {
-                    finishedInitialSeek = true;
-                }
-            }
-        });
-    }
-
     private void itemComplete() {
         // In a watch party the group moves on to the next item together
         if (syncPlay.getValue().interceptNext()) return;
@@ -1433,13 +1462,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         refreshCurrentPosition();
         if (isPlaying()) {
             if (!spinnerOff) {
-                if (mStartPosition > 0) {
-                    initialSeek(mStartPosition);
-                    mStartPosition = 0;
-                } else {
-                    finishedInitialSeek = true;
-                    stopSpinner();
-                }
+                finishedInitialSeek = true;
+                stopSpinner();
             }
         }
         if (mFragment != null)

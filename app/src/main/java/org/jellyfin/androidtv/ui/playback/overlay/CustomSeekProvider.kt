@@ -2,6 +2,10 @@ package org.jellyfin.androidtv.ui.playback.overlay
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import androidx.core.content.ContextCompat
 import androidx.leanback.widget.PlaybackSeekDataProvider
 import coil3.ImageLoader
@@ -9,17 +13,41 @@ import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.Disposable
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.maxBitmapSize
-import coil3.request.transformations
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.toBitmap
 import org.jellyfin.androidtv.R
-import org.jellyfin.androidtv.util.coil.SubsetTransformation
+import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.trickplayApi
 import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder
+import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
+
+/** The sheet of images, and the place on it, that shows a position in the video. */
+internal data class TrickplayTile(val sheet: Int, val x: Int, val y: Int)
+
+internal fun getTrickplayTile(info: TrickplayInfoDto, positionMs: Long): TrickplayTile {
+	val tilesPerSheet = info.tileWidth * info.tileHeight
+	// The last image stands for everything after it, the video can be a little longer
+	val tile = (positionMs / info.interval).toInt().coerceIn(0, (info.thumbnailCount - 1).coerceAtLeast(0))
+	val offset = tile % tilesPerSheet
+
+	return TrickplayTile(
+		sheet = tile / tilesPerSheet,
+		x = offset % info.tileWidth * info.width,
+		y = offset / info.tileWidth * info.height,
+	)
+}
+
+/** The height of the time under a thumbnail. */
+internal fun thumbnailLabelHeight(width: Int) = width / 9
+
+/** The largest images that are not wider than asked for, or else the smallest there are. */
+internal fun pickTrickplay(available: Collection<TrickplayInfoDto>, maxWidth: Int): TrickplayInfoDto? =
+	available.filter { it.width <= maxWidth }.maxByOrNull { it.width } ?: available.minByOrNull { it.width }
 
 class CustomSeekProvider(
 	private val videoPlayerAdapter: VideoPlayerAdapter,
@@ -28,7 +56,19 @@ class CustomSeekProvider(
 	private val context: Context,
 	private val forwardTime: Long
 ) : PlaybackSeekDataProvider() {
-	private val imageRequests = mutableMapOf<Int, Disposable>()
+	// Loaded sheets of images by their number, only the few last used: one is over 20 MB
+	private val sheets = object : LinkedHashMap<Int, Bitmap>(4, 0.75f, true) {
+		override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Bitmap>) = size > 2
+	}
+	private val requests = mutableMapOf<Int, Disposable>()
+	private val pending = mutableMapOf<Int, MutableList<(Bitmap) -> Unit>>()
+	private val labelPaint by lazy {
+		Paint(Paint.ANTI_ALIAS_FLAG).apply {
+			color = Color.WHITE
+			textAlign = Paint.Align.CENTER
+			setShadowLayer(3f, 0f, 1f, Color.BLACK)
+		}
+	}
 	private var currentSeekPositions = LongArray(0)
 
 	private var cachedPlaceholderThumbnail: Bitmap? = null
@@ -69,42 +109,43 @@ class CustomSeekProvider(
 	override fun getThumbnail(index: Int, callback: ResultCallback) {
 		if (index >= currentSeekPositions.size) return
 
-		val currentRequest = imageRequests[index]
-		if (currentRequest?.isDisposed == false) currentRequest.dispose()
-
 		val item = videoPlayerAdapter.currentlyPlayingItem
 		val mediaSource = videoPlayerAdapter.currentMediaSource
 		val mediaSourceId = mediaSource?.id?.toUUIDOrNull()
 		if (item == null || mediaSource == null || mediaSourceId == null) return
 
-		val trickPlayResolutions = item.trickplay?.get(mediaSource.id)
-		val trickPlayInfo = trickPlayResolutions?.values?.firstOrNull() ?: return
+		val maxWidth = context.resources.displayMetrics.widthPixels / 5
+		val info = item.trickplay?.get(mediaSource.id)?.values?.let { pickTrickplay(it, maxWidth) } ?: return
 
-		val currentTimeMs = currentSeekPositions[index]
-		val currentTile = currentTimeMs.floorDiv(trickPlayInfo.interval).toInt()
+		val position = currentSeekPositions[index]
+		val tile = getTrickplayTile(info, position)
 
-		val tileSize = trickPlayInfo.tileWidth * trickPlayInfo.tileHeight
-		val tileOffset = currentTile % tileSize
-		val tileIndex = currentTile / tileSize
+		val sheet = sheets[tile.sheet]
+		if (sheet != null) {
+			callback.onThumbnailLoaded(createThumbnail(sheet, tile, info, position), index)
+			return
+		}
 
-		val tileOffsetX = tileOffset % trickPlayInfo.tileWidth
-		val tileOffsetY = tileOffset / trickPlayInfo.tileWidth
-		val offsetX = tileOffsetX * trickPlayInfo.width
-		val offsetY = tileOffsetY * trickPlayInfo.height
+		callback.onThumbnailLoaded(getPlaceholderThumbnail(info.width, info.height + labelHeight(info)), index)
+
+		// Neighbouring thumbnails are on the same sheet: load it once and hand out the pieces
+		val waiting = pending.getOrPut(tile.sheet) { mutableListOf() }
+		waiting.add { loaded -> callback.onThumbnailLoaded(createThumbnail(loaded, tile, info, position), index) }
+		if (waiting.size > 1) return
 
 		val url = api.trickplayApi.getTrickplayTileImageUrl(
 			itemId = item.id,
-			width = trickPlayInfo.width,
-			index = tileIndex,
+			width = info.width,
+			index = tile.sheet,
 			mediaSourceId = mediaSourceId,
 		)
 
-		val placeholderThumbnail = getPlaceholderThumbnail(trickPlayInfo.width, trickPlayInfo.height)
-
-		imageRequests[index] = imageLoader.enqueue(ImageRequest.Builder(context).apply {
+		requests[tile.sheet] = imageLoader.enqueue(ImageRequest.Builder(context).apply {
 			data(url)
 			size(Size.ORIGINAL)
 			maxBitmapSize(Size(Dimension.Undefined, Dimension.Undefined))
+			// The pieces are cut out by the CPU
+			allowHardware(false)
 			httpHeaders(NetworkHeaders.Builder().apply {
 				set(
 					key = "Authorization",
@@ -118,24 +159,40 @@ class CustomSeekProvider(
 				)
 			}.build())
 
-			transformations(SubsetTransformation(offsetX, offsetY, trickPlayInfo.width, trickPlayInfo.height))
-
 			target(
-				onStart = { _ -> callback.onThumbnailLoaded(placeholderThumbnail, index) },
-				onError = { _ -> callback.onThumbnailLoaded(placeholderThumbnail, index) },
+				onError = { _ -> pending.remove(tile.sheet) },
 				onSuccess = { image ->
-					val bitmap = image.toBitmap()
-					callback.onThumbnailLoaded(bitmap, index)
+					val loaded = image.toBitmap()
+					sheets[tile.sheet] = loaded
+					pending.remove(tile.sheet)?.forEach { it(loaded) }
 				}
 			)
 		}.build())
 	}
 
+	private fun labelHeight(info: TrickplayInfoDto) = thumbnailLabelHeight(info.width)
+
+	private fun createThumbnail(sheet: Bitmap, tile: TrickplayTile, info: TrickplayInfoDto, position: Long): Bitmap {
+		val labelHeight = labelHeight(info)
+		val result = Bitmap.createBitmap(info.width, info.height + labelHeight, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(result)
+		canvas.drawBitmap(
+			sheet,
+			Rect(tile.x, tile.y, tile.x + info.width, tile.y + info.height),
+			Rect(0, 0, info.width, info.height),
+			null
+		)
+
+		labelPaint.textSize = labelHeight * 0.8f
+		canvas.drawText(TimeUtils.formatMillis(position), info.width / 2f, result.height - labelHeight * 0.2f, labelPaint)
+		return result
+	}
+
 	override fun reset() {
-		for (request in imageRequests.values) {
-			if (!request.isDisposed) request.dispose()
-		}
-		imageRequests.clear()
+		for (request in requests.values) request.dispose()
+		requests.clear()
+		pending.clear()
+		sheets.clear()
 
 		currentSeekPositions = LongArray(0)
 	}

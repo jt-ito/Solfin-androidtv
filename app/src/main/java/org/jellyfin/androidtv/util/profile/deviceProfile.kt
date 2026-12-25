@@ -64,7 +64,7 @@ private val hlsFmp4AudioCodecs = arrayOf(
 	Codec.Audio.MP3,
 	Codec.Audio.ALAC,
 	Codec.Audio.FLAC,
-	Codec.Audio.OPUS,
+	// Not Opus: copied into fMP4 its first timestamp is just below zero, which ExoPlayer refuses to play
 	Codec.Audio.DTS,
 )
 

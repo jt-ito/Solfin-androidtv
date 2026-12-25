@@ -337,9 +337,10 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var playerZoomMode = enumPreference("player_zoom_mode", ZoomMode.FIT)
 
 		/**
-		 * Enable libass.
+		 * Draw ASS/SSA subtitles on the device. Otherwise the server converts the whole video to burn them in, which
+		 * also stops the video every time the subtitles are changed.
 		 */
-		var assDirectPlay = booleanPreference("libass_enabled", false)
+		var assDirectPlay = booleanPreference("libass_enabled", true)
 
 		/**
 		 * Always burn in subtitles when transcoding.

@@ -55,6 +55,7 @@ import org.jellyfin.androidtv.preference.constant.ZoomMode;
 import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
+import org.jellyfin.sdk.model.api.PlayMethod;
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod;
 import org.koin.java.KoinJavaComponent;
 
@@ -87,6 +88,7 @@ public class VideoManager {
 
     private long mMetaDuration = -1;
     private long lastExoPlayerPosition = -1;
+    private long mStartToAlign = 0;
     private boolean nightModeEnabled;
 
     public boolean isContracted = false;
@@ -207,6 +209,19 @@ public class VideoManager {
             @Override
             public void onTracksChanged(Tracks tracks) {
                 Timber.d("Tracks changed");
+
+                // Styled subtitles are only drawn along with the video, so while paused the line of the old track would stay
+                if (assHandler != null && assHandler.getVideoTimeCallback() != null && assHandler.getVideoTime() >= 0) {
+                    assHandler.getVideoTimeCallback().invoke(assHandler.getVideoTime());
+                }
+
+                // The key frames are known now. Starting on the nearest one is a lot quicker on a weak device: everything
+                // from the one before the start position has to be decoded otherwise. The player only does this for seeks.
+                if (mStartToAlign > 0 && !tracks.isEmpty()) {
+                    long start = mStartToAlign;
+                    mStartToAlign = 0;
+                    if (mExoPlayer.isCurrentMediaItemSeekable()) mExoPlayer.seekTo(start);
+                }
             }
         });
     }
@@ -404,7 +419,11 @@ public class VideoManager {
         return flags;
     }
 
-    public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo) {
+    /**
+     * @param startPosition where to start, in milliseconds. Known up front, so nothing is loaded (or converted by the
+     *                      server) for the beginning first.
+     */
+    public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo, long startPosition) {
         String path = streamInfo.getMediaUrl();
         if (path == null) {
             Timber.w("Video path is null cannot continue");
@@ -437,7 +456,9 @@ public class VideoManager {
                     .setSubtitleConfigurations(subtitleConfigurations)
                     .build();
 
-            mExoPlayer.setMediaItem(mediaItem);
+            // A converted video starts a new piece every few seconds, it gains nothing from this
+            mStartToAlign = streamInfo.getPlayMethod() == PlayMethod.TRANSCODE ? 0 : startPosition;
+            mExoPlayer.setMediaItem(mediaItem, startPosition);
             mExoPlayer.prepare();
         } catch (IllegalStateException e) {
             Timber.e(e, "Unable to set video path.  Probably backing out.");

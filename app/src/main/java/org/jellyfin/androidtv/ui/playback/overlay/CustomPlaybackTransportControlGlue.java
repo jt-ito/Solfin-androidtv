@@ -158,6 +158,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
                 RowPresenter.ViewHolder vh = super.createRowViewHolder(parent);
                 mRowView = vh.view;
 
+                SeekThumbnailBorderKt.addSelectedThumbnailBorder(vh.view.findViewById(androidx.leanback.R.id.thumbs_row));
+
                 View seekBar = vh.view.findViewById(androidx.leanback.R.id.playback_progress);
                 if (seekBar != null) bookmarkMarkers.attach(seekBar, () -> getPlayerAdapter().getDuration());
 

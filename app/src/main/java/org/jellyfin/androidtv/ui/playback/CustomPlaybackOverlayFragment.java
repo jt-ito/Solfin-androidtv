@@ -135,6 +135,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private AudioManager mAudioManager;
 
     private boolean mFadeEnabled = false;
+    private static final int SUBTITLE_LIFT_DP = 115;
     private boolean mIsVisible = false;
     private boolean mPopupPanelVisible = false;
     private boolean navigating = false;
@@ -238,7 +239,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             playbackController.init(new VideoManager(requireActivity(), view, helper), this);
         }
 
-        pauseScreen = new PauseScreen((ViewGroup) binding.getRoot(), () -> playbackControllerContainer.getValue().getPlaybackController(), () -> mPopupPanelVisible);
+        pauseScreen = new PauseScreen((ViewGroup) binding.getRoot(), () -> playbackControllerContainer.getValue().getPlaybackController(), 
+                () -> mPopupPanelVisible || mGuideVisible || isSeeking() || !binding.getRoot().hasWindowFocus(),
+                () -> {
+                    leanbackOverlayFragment.hideOverlay();
+                    return kotlin.Unit.INSTANCE;
+                });
     }
 
     @Override
@@ -430,6 +436,15 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) hide();
             } else if (mGuideVisible) {
                 hideGuide();
+            } else if (binding.skipOverlay.getVisible()) {
+                clearSkipOverlay();
+            } else if (isSeeking()) {
+                // Newer Android versions do not send Back as a key any more, but Leanback only listens for keys. This
+                // one means the same to it: back to where the video was.
+                requireActivity().findViewById(androidx.leanback.R.id.playback_progress)
+                        .dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE));
+            } else if (mIsVisible) {
+                leanbackOverlayFragment.hideOverlay();
             } else {
                 closePlayer();
             }
@@ -554,6 +569,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private View.OnKeyListener keyListener = new View.OnKeyListener() {
         @Override
         public boolean onKey(View v, int keyCode, KeyEvent event) {
+            if (pauseScreen != null) pauseScreen.onUserInteraction();
+
             if (mHoldSpeedActive && (event.getAction() == KeyEvent.ACTION_UP || keyCode != KeyEvent.KEYCODE_DPAD_RIGHT)) {
                 // Letting go of the button, or pressing another one, ends the double speed
                 endHoldSpeed();
@@ -777,6 +794,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         WindowCompat.getInsetsController(requireActivity().getWindow(), requireActivity().getWindow().getDecorView()).hide(WindowInsetsCompat.Type.systemBars());
     }
 
+    /** Whether the row of thumbnails to pick a position from is up. */
+    private boolean isSeeking() {
+        View thumbnails = getActivity() == null ? null : getActivity().findViewById(androidx.leanback.R.id.thumbs_row);
+        return thumbnails != null && thumbnails.isShown();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -846,6 +869,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         binding.topPanel.startAnimation(slideDown);
         mIsVisible = true;
+        liftSubtitles(true);
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
     }
 
@@ -854,8 +878,18 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         if (!mIsVisible) return;
 
         mIsVisible = false;
+        liftSubtitles(false);
         binding.topPanel.startAnimation(fadeOut);
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+    }
+
+    /** Keeps the subtitles above the controls while those are up, they would run through the buttons. */
+    private void liftSubtitles(boolean isLifted) {
+        View subtitles = binding.exoPlayerView.getSubtitleView();
+        if (subtitles == null) return;
+
+        float lift = isLifted ? SUBTITLE_LIFT_DP * getResources().getDisplayMetrics().density : 0;
+        subtitles.animate().translationY(-lift).setDuration(150);
     }
 
     private void showChapterPanel() {

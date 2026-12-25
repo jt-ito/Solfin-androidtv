@@ -21,6 +21,7 @@ class PlaybackLauncher(
 	private val navigationRepository: NavigationRepository,
 	private val userPreferences: UserPreferences,
 	private val syncPlayManager: SyncPlayManager,
+	private val playbackControllerContainer: PlaybackControllerContainer,
 ) {
 	private val BaseItemDto.supportsExternalPlayer
 		get() = when (type) {
@@ -64,6 +65,13 @@ class PlaybackLauncher(
 			videoQueueManager.setCurrentMediaPosition(itemsPosition)
 
 			if (items.isEmpty()) return
+
+			// Another device can ask for a video while one is playing. A second player would be closed together with the first
+			val player = playbackControllerContainer.playbackController
+			if (player != null && player.hasFragment() && player.hasInitializedVideoManager()) {
+				player.playItems(items, itemsPosition, position?.toLong() ?: 0)
+				return
+			}
 
 			if (userPreferences[UserPreferences.useExternalPlayer] && items.all { it.supportsExternalPlayer }) {
 				context.startActivity(ActivityDestinations.externalPlayer(context, position?.milliseconds ?: Duration.ZERO))

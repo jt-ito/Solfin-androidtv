@@ -75,22 +75,15 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 
 		if (burningSubs) {
 			Timber.i("Disabling subtitle baking")
-
-			stop()
-			burningSubs = false
-			play(mCurrentPosition, -1)
+			switchStream(null, -1)
 		} else {
 			disableDefaultSubtitles()
 		}
 	} else if (burningSubs) {
 		Timber.i("Restarting playback to disable subtitle baking")
 
-		// If we're currently burning subs and want to switch streams we need some special behavior
-		// to stop the current baked subs. We can just stop & start with the new subtitle index for that
-		stop()
-		burningSubs = false
-		mCurrentOptions.subtitleStreamIndex = index
-		play(mCurrentPosition, index)
+		// The subtitles are part of the picture, so other ones need another stream
+		switchStream(null, index)
 	} else {
 		val mediaSource = currentMediaSource
 		val stream = mediaSource.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
@@ -103,10 +96,7 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 			stream.deliveryMethod == SubtitleDeliveryMethod.ENCODE || shouldBurnInSubtitles(currentStreamInfo.playMethod) -> {
 				Timber.i("Restarting playback for subtitle baking")
 
-				stop()
-				burningSubs = true
-				mCurrentOptions.subtitleStreamIndex = index
-				play(mCurrentPosition, index)
+				switchStream(null, index)
 			}
 
 			stream.deliveryMethod == SubtitleDeliveryMethod.EXTERNAL ||
