@@ -2,9 +2,13 @@ package org.jellyfin.androidtv.util.sdk
 
 import android.content.Context
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.constant.ImageType
 import org.jellyfin.androidtv.data.model.ChapterItemInfo
+import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.apiclient.chapterImages
+import org.jellyfin.androidtv.util.apiclient.itemBackdropImages
+import org.jellyfin.androidtv.util.apiclient.itemImages
 import org.jellyfin.androidtv.util.getQuantityString
 import org.jellyfin.androidtv.util.getTimeFormatter
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -12,6 +16,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.PlayAccess
+import org.jellyfin.sdk.model.api.ImageType as JellyfinImageType
 import java.time.LocalDateTime
 
 fun BaseItemDto.getSeasonEpisodeName(context: Context): String {
@@ -146,12 +151,15 @@ fun BaseItemDto.getSubName(context: Context): String? = when (type) {
 
 fun BaseItemDto.buildChapterItems(): List<ChapterItemInfo> {
 	val images = chapterImages
+	// The server only has pictures of the chapters when it was told to make them
+	val standIn = BaseItemDtoBaseRowItem(this).getImage(ImageType.THUMB).takeIf { type == BaseItemKind.EPISODE }
+		?: itemImages[JellyfinImageType.THUMB] ?: itemBackdropImages.firstOrNull() ?: itemImages[JellyfinImageType.PRIMARY]
 	return chapters?.mapIndexed { i, dto ->
 		ChapterItemInfo(
 			itemId = id,
 			name = dto.name,
 			startPositionTicks = dto.startPositionTicks,
-			image = images[i].takeIf { it.tag.isNotEmpty() },
+			image = images[i].takeIf { it.tag.isNotEmpty() } ?: standIn,
 		)
 	}.orEmpty()
 }

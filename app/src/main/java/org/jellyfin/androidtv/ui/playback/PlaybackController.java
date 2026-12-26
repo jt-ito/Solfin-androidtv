@@ -574,6 +574,21 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 }
             }
         }
+        TrackChoice choice = videoQueueManager.getValue().takeTrackChoice(item.getId());
+        if (choice != null) {
+            if (choice.getAudioIndex() != null) internalOptions.setAudioStreamIndex(choice.getAudioIndex());
+            if (choice.getSubtitleIndex() != null) {
+                internalOptions.setSubtitleStreamIndex(choice.getSubtitleIndex());
+                // startItem goes by the language that was used last
+                String language = choice.getSubtitleIndex() == -1 ? "" : null;
+                if (currentMediaSource != null && currentMediaSource.getMediaStreams() != null) {
+                    for (MediaStream stream : currentMediaSource.getMediaStreams()) {
+                        if (stream.getIndex() == choice.getSubtitleIndex()) language = stream.getLanguage();
+                    }
+                }
+                videoQueueManager.getValue().setLastPlayedSubtitleLanguageIsoCode(language);
+            }
+        }
         if (!isLiveTv && currentMediaSource != null) {
             internalOptions.setMediaSourceId(currentMediaSource.getId());
         }

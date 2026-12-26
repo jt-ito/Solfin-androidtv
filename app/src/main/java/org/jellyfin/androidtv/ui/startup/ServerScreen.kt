@@ -213,7 +213,7 @@ private fun ServerChip(server: Server, onClick: () -> Unit) {
 	Row(
 		modifier = Modifier
 			.clip(RoundedCornerShape(50))
-			.border(2.dp, if (focused) colors.buttonFocused else colors.onBackground.copy(alpha = 0.25f), RoundedCornerShape(50))
+			.border(2.dp, if (focused) colors.buttonFocusedOutline else colors.onBackground.copy(alpha = 0.25f), RoundedCornerShape(50))
 			.background(if (focused) colors.buttonFocused else Color.Transparent)
 			.onFocusChanged { focused = it.isFocused }
 			.clickable(onClick = onClick)

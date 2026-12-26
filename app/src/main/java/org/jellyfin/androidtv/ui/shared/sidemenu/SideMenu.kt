@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -474,6 +475,7 @@ private fun SideMenuItem(
 			// Fills the folded width exactly, which makes it a circle there, and a pill when it is open
 			.clip(RoundedCornerShape(itemHeight / 2))
 			.background(container)
+			.then(if (focused) Modifier.border(2.dp, colors.buttonFocusedOutline, RoundedCornerShape(itemHeight / 2)) else Modifier)
 			.onFocusChanged { focused = it.isFocused }
 			.clickable(onClick = onClick)
 			.padding(horizontal = 8.dp),

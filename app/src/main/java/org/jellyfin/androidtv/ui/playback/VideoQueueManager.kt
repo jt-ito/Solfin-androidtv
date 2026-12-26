@@ -1,12 +1,21 @@
 package org.jellyfin.androidtv.ui.playback
 
 import org.jellyfin.sdk.model.api.BaseItemDto
+import java.util.UUID
 
 class VideoQueueManager {
 	private var _currentVideoQueue: List<BaseItemDto> = emptyList()
 	private var _currentMediaPosition = -1
 	private var _lastPlayedAudioLanguageIsoCode: String? = null
 	private var _lastPlayedSubtitleLanguageIsoCode: String? = null
+
+	/** What was picked on the detail page to start a title with. */
+	var trackChoice: TrackChoice? = null
+
+	/** The tracks to start this title with, once: what is picked while it plays counts from then on. */
+	fun takeTrackChoice(itemId: UUID): TrackChoice? = trackChoice
+		?.takeIf { it.itemId == itemId }
+		?.also { trackChoice = null }
 
 	fun setCurrentVideoQueue(items: List<BaseItemDto>?) {
 		if (items.isNullOrEmpty()) return clearVideoQueue()
@@ -46,5 +55,9 @@ class VideoQueueManager {
 		_currentMediaPosition = -1
 		_lastPlayedAudioLanguageIsoCode = null
 		_lastPlayedSubtitleLanguageIsoCode = null
+		trackChoice = null
 	}
 }
+
+/** A null index leaves that one to the player; -1 is no subtitles. */
+data class TrackChoice(val itemId: UUID, val audioIndex: Int?, val subtitleIndex: Int?)

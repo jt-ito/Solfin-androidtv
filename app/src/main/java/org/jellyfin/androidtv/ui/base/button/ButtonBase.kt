@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.base.button
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
@@ -55,6 +57,7 @@ fun ButtonBase(
 					onLongClick = onLongClick,
 				)
 				.background(colors.first, shape)
+				.then(if (enabled && (focused || pressed)) Modifier.border(2.dp, JellyfinTheme.colorScheme.buttonFocusedOutline, shape) else Modifier)
 				.clip(shape),
 			content = content,
 		)

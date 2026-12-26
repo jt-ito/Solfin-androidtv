@@ -62,6 +62,7 @@ import org.jellyfin.androidtv.data.model.AppNotification
 import org.jellyfin.androidtv.ui.GridButton
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.composable.SmoothBringIntoViewSpec
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.CardViewHolderContent
@@ -92,7 +93,8 @@ fun HomeRows(
 	val listState = rememberLazyListState()
 	val density = LocalDensity.current
 	val defaultSpec = LocalBringIntoViewSpec.current
-	val rowToTop = remember(density) { RowToTopSpec(with(density) { ROW_HEADER_SLOT.toPx() }) }
+	val sideways = remember(defaultSpec) { SmoothBringIntoViewSpec(defaultSpec) }
+	val rowToTop = remember(density) { SmoothBringIntoViewSpec(RowToTopSpec(with(density) { ROW_HEADER_SLOT.toPx() })) }
 
 	// The rows come in one by one, in any order, and start out empty: keep the focus on the first card there is until a
 	// button is pressed
@@ -129,7 +131,7 @@ fun HomeRows(
 			itemsIndexed(rows, key = { _, row -> System.identityHashCode(row) }) { index, row ->
 				if (row is ListRow) {
 					// Sideways scrolling needs the usual behaviour again
-					CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+					CompositionLocalProvider(LocalBringIntoViewSpec provides sideways) {
 						HomeRow(
 							controller = controller,
 							row = row,
@@ -189,7 +191,7 @@ private fun HomeRowItem(controller: HomeRowsController, row: ListRow, item: Any?
 				scaleX = scale
 				scaleY = scale
 			}
-			.then(if (focused) Modifier.border(2.dp, JellyfinTheme.colorScheme.buttonFocused, shape) else Modifier)
+			.then(if (focused) Modifier.border(2.dp, JellyfinTheme.colorScheme.focusRing, shape) else Modifier)
 			.onFocusChanged {
 				focused = it.isFocused
 				if (it.isFocused) controller.onItemFocused(item, row)

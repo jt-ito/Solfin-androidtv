@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.di
 import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
+import okhttp3.Dispatcher
 import okio.Path.Companion.toOkioPath
 import coil3.annotation.ExperimentalCoilApi
 import coil3.gif.AnimatedImageDecoder
@@ -65,6 +66,7 @@ import org.jellyfin.androidtv.util.KeyProcessor
 import org.jellyfin.androidtv.util.MarkdownRenderer
 import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.androidtv.util.apiclient.ReportingHelper
+import org.jellyfin.androidtv.util.coil.BrokenCacheInterceptor
 import org.jellyfin.androidtv.util.coil.CoilTimberLogger
 import org.jellyfin.androidtv.util.coil.createCoilConnectivityChecker
 import org.jellyfin.androidtv.util.sdk.SdkPlaybackHelper
@@ -129,7 +131,12 @@ val appModule = module {
 
 		@OptIn(ExperimentalCoilApi::class)
 		OkHttpNetworkFetcherFactory(
-			callFactory = { okHttpFactory.createClient(httpClientOptions) },
+			callFactory = {
+				okHttpFactory.createClient(httpClientOptions).newBuilder()
+					// A screen shows about 20 covers, the default of 5 at once makes the last ones wait for four rounds
+					.dispatcher(Dispatcher().apply { maxRequestsPerHost = 12 })
+					.build()
+			},
 			connectivityChecker = ::createCoilConnectivityChecker,
 		)
 	}
@@ -148,6 +155,7 @@ val appModule = module {
 			logger(CoilTimberLogger(if (BuildConfig.DEBUG) Logger.Level.Warn else Logger.Level.Error))
 
 			components {
+				add(BrokenCacheInterceptor { get<ImageLoader>().diskCache })
 				add(get<NetworkFetcher.Factory>())
 
 				if (AndroidVersion.isAtLeastP) add(AnimatedImageDecoder.Factory())

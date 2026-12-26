@@ -60,7 +60,7 @@ fun UserCard(
 	// Mix button background with input foreground because we display text beneath the profile picture on a transparent background similar
 	// to the input text
 	val color = when {
-		focused -> JellyfinTheme.colorScheme.buttonFocused to JellyfinTheme.colorScheme.onInputFocused
+		focused -> JellyfinTheme.colorScheme.focusRing to JellyfinTheme.colorScheme.onInputFocused
 		else -> JellyfinTheme.colorScheme.button to JellyfinTheme.colorScheme.onInput
 	}
 	val scale by animateFloatAsState(if (focused) 1.1f else 1f, label = "UserCardFocusScale")

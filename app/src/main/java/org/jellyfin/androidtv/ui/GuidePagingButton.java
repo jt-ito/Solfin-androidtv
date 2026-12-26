@@ -38,7 +38,7 @@ public class GuidePagingButton extends RelativeLayout {
     protected void onFocusChanged(boolean hasFocus, int direction, Rect previouslyFocused) {
         super.onFocusChanged(hasFocus, direction, previouslyFocused);
 
-        setBackgroundColor(Utils.getThemeColor(getContext(),
-            hasFocus ? android.R.attr.colorAccent : R.attr.buttonDefaultNormalBackground));
+        if (hasFocus) setBackgroundResource(R.drawable.guide_cell_focused);
+        else setBackgroundColor(Utils.getThemeColor(getContext(), R.attr.buttonDefaultNormalBackground));
     }
 }

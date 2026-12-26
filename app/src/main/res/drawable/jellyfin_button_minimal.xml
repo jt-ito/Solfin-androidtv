@@ -3,6 +3,7 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <solid android:color="?attr/buttonDefaultHighlightBackground" />
+            <stroke android:width="2dp" android:color="?attr/buttonDefaultHighlightStroke" />
         </shape>
     </item>
     <item android:state_focused="false">

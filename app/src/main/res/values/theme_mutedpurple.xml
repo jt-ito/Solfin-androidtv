@@ -12,6 +12,7 @@
         <item name="android:colorButtonNormal">@color/light_grey_transparent</item>
         <item name="buttonDefaultNormalBackground">@color/light_grey_transparent</item>
         <item name="buttonDefaultHighlightBackground">@color/theme_muted_purple_accent</item>
+        <item name="buttonDefaultHighlightActivated">@color/white</item>
         <item name="popupMenuBackground">#384873</item>
 
         <!-- Control icons -->

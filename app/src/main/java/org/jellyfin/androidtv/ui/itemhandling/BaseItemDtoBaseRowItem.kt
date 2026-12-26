@@ -5,6 +5,7 @@ import android.content.Context
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.androidtv.util.apiclient.albumPrimaryImage
 import org.jellyfin.androidtv.util.apiclient.itemImages
+import org.jellyfin.androidtv.util.apiclient.parentBackdropImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
 import org.jellyfin.androidtv.util.apiclient.seriesPrimaryImage
 import org.jellyfin.androidtv.util.apiclient.seriesThumbImage
@@ -109,11 +110,16 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 		else -> baseItem?.getSubName(context)
 	}
 
+	/** A picture of the show an episode belongs to, a wide one if there is any. */
+	private val showImage: JellyfinImage?
+		get() = baseItem?.parentImages?.get(ImageType.THUMB) ?: baseItem?.seriesThumbImage
+			?: baseItem?.parentBackdropImages?.firstOrNull()
+			?: baseItem?.parentImages?.get(ImageType.PRIMARY) ?: baseItem?.seriesPrimaryImage
+
 	override fun getImage(imageType: BaseRowImageType): JellyfinImage? {
 		// The spoiler guard keeps the picture of an episode that was not watched yet from showing
 		if (SpoilerGuard.covers(baseItem)) {
-			return baseItem?.parentImages?.get(ImageType.THUMB) ?: baseItem?.seriesThumbImage
-				?: baseItem?.parentImages?.get(ImageType.PRIMARY) ?: baseItem?.seriesPrimaryImage
+			return showImage
 		}
 
 		val primaryImage = when {
@@ -130,6 +136,8 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 			baseItem?.type == BaseItemKind.AUDIO -> baseItem.albumPrimaryImage
 			else -> null
 		} ?: baseItem?.itemImages[ImageType.PRIMARY]
+			// Often there is no picture for an episode that is new or still to come
+			?: showImage.takeIf { baseItem?.type == BaseItemKind.EPISODE }
 
 		return when (imageType) {
 			BaseRowImageType.BANNER -> baseItem?.itemImages[ImageType.BANNER] ?: primaryImage

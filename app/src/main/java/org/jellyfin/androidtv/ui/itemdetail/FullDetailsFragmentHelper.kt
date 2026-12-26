@@ -114,11 +114,18 @@ fun FullDetailsFragment.toggleFavorite() {
 	val itemMutationRepository by inject<ItemMutationRepository>()
 	val dataRefreshService by inject<DataRefreshService>()
 
+	val favorite = !(mBaseItem.userData?.isFavorite ?: false)
+	// Shown at once, and taken back if the server does not accept it
+	favButton.isActivated = favorite
+
 	lifecycleScope.launch {
-		val userData = itemMutationRepository.setFavorite(
-			item = mBaseItem.id,
-			favorite = !(mBaseItem.userData?.isFavorite ?: false)
-		)
+		val userData = try {
+			itemMutationRepository.setFavorite(item = mBaseItem.id, favorite = favorite)
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Failed to update the favorite status")
+			favButton.isActivated = !favorite
+			return@launch
+		}
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		favButton.isActivated = userData.isFavorite
 		dataRefreshService.lastFavoriteUpdate = Instant.now()
@@ -129,11 +136,18 @@ fun FullDetailsFragment.togglePlayed() {
 	val itemMutationRepository by inject<ItemMutationRepository>()
 	val dataRefreshService by inject<DataRefreshService>()
 
+	val played = !(mBaseItem.userData?.played ?: false)
+	// Shown at once, and taken back if the server does not accept it
+	mWatchedToggleButton.isActivated = played
+
 	lifecycleScope.launch {
-		val userData = itemMutationRepository.setPlayed(
-			item = mBaseItem.id,
-			played = !(mBaseItem.userData?.played ?: false)
-		)
+		val userData = try {
+			itemMutationRepository.setPlayed(item = mBaseItem.id, played = played)
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Failed to update the played status")
+			mWatchedToggleButton.isActivated = !played
+			return@launch
+		}
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		mWatchedToggleButton.isActivated = userData.played
 

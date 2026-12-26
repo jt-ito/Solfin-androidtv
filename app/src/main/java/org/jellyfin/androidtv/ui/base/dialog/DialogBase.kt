@@ -35,14 +35,15 @@ fun DialogBase(
 	onDismissRequest: () -> Unit,
 	modifier: Modifier = Modifier,
 	scrimColor: Color = JellyfinTheme.colorScheme.scrim,
-	enterTransition: EnterTransition = fadeIn(tween(300)),
-	exitTransition: ExitTransition = fadeOut(tween(300)),
+	enterTransition: EnterTransition = fadeIn(tween(120)),
+	exitTransition: ExitTransition = fadeOut(tween(100)),
 	contentAlignment: Alignment = Alignment.Center,
 	content: @Composable BoxScope.() -> Unit,
 ) {
 	val transition = updateTransition(visible)
 	val alpha by transition.animateFloat(
-		transitionSpec = { tween(1000) },
+		// The dialog takes every button press until this has ended, so it must not outlast the content
+		transitionSpec = { tween(160) },
 		targetValueByState = { visible -> if (visible) 1f else 0f }
 	)
 

@@ -15,7 +15,7 @@ import org.jellyfin.androidtv.ui.navigation.RouterContent
  */
 @Composable
 fun SettingsRouterContent() {
-	val duration = 400 // milliseconds
+	val duration = 160 // milliseconds
 
 	val transitionIn = slideInHorizontally(
 		initialOffsetX = { it },

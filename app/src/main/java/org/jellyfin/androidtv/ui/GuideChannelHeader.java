@@ -79,7 +79,7 @@ public class GuideChannelHeader extends RelativeLayout {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
 
         if (gainFocus) {
-            setBackgroundColor(Utils.getThemeColor(mContext, android.R.attr.colorAccent));
+            setBackgroundResource(R.drawable.guide_cell_focused);
 
             mTvGuide.setSelectedProgram(this);
         } else {

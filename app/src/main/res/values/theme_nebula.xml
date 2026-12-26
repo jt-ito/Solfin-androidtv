@@ -7,7 +7,9 @@
     <color name="theme_nebula_surface_2">#1C1C22</color>
     <color name="theme_nebula_violet">#8B5CF6</color>
     <color name="theme_nebula_cyan">#22D3EE</color>
-    <color name="theme_nebula_button">#CC1C1C22</color>
+    <color name="theme_nebula_button">#CC141418</color>
+    <color name="theme_nebula_button_stroke">#1FFFFFFF</color>
+    <color name="theme_nebula_button_focused">#F2282040</color>
     <color name="theme_nebula_tile_violet">#2B2160</color>
     <color name="theme_nebula_tile_cyan">#0F4A5A</color>
 
@@ -21,8 +23,11 @@
         <item name="defaultSearchColor">@color/theme_nebula_violet</item>
         <item name="android:colorButtonNormal">@color/theme_nebula_surface_2</item>
         <item name="buttonDefaultNormalBackground">@color/theme_nebula_button</item>
-        <item name="buttonDefaultHighlightBackground">@color/theme_nebula_violet</item>
+        <item name="buttonDefaultHighlightBackground">@color/theme_nebula_button_focused</item>
+        <item name="buttonDefaultNormalStroke">@color/theme_nebula_button_stroke</item>
+        <item name="buttonDefaultHighlightStroke">@color/theme_nebula_violet</item>
         <item name="buttonDefaultHighlightText">@color/white</item>
+        <item name="buttonDefaultHighlightActivated">@color/theme_nebula_violet</item>
         <item name="inputDefaultStrokeColor">#33FFFFFF</item>
         <item name="inputDefaultHighlightBackground">#DDD6FE</item>
         <item name="popupMenuBackground">@color/theme_nebula_surface</item>

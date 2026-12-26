@@ -144,7 +144,7 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
 
         if (gainFocus) {
-            setBackgroundColor(Utils.getThemeColor(getContext(), android.R.attr.colorAccent));
+            setBackgroundResource(R.drawable.guide_cell_focused);
 
             mActivity.setSelectedProgram(this);
         } else {

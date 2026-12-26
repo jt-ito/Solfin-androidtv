@@ -18,7 +18,7 @@ class SearchViewModel(
 	private val searchRepository: SearchRepository
 ) : ViewModel() {
 	companion object {
-		private val debounceDuration = 600.milliseconds
+		private val debounceDuration = 350.milliseconds
 
 		private val groups = mapOf(
 			R.string.lbl_movies to setOf(BaseItemKind.MOVIE),

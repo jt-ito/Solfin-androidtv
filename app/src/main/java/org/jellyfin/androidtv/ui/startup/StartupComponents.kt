@@ -75,7 +75,15 @@ fun StartupButton(
 					else -> Color.Transparent
 				}
 			)
-			.border(2.dp, if (focused || primary) Color.Transparent else colors.onBackground.copy(alpha = 0.3f), shape)
+			.border(
+				2.dp,
+				when {
+					focused -> colors.buttonFocusedOutline
+					primary -> Color.Transparent
+					else -> colors.onBackground.copy(alpha = 0.3f)
+				},
+				shape,
+			)
 			.onFocusChanged { focused = it.isFocused }
 			.clickable(enabled = enabled, onClick = onClick)
 			.padding(horizontal = 32.dp, vertical = 14.dp),
@@ -124,7 +132,7 @@ fun StartupTextField(
 			.alpha(if (enabled) 1f else 0.5f)
 			.clip(shape)
 			.background(colors.onBackground.copy(alpha = if (focused) 0.14f else 0.08f))
-			.border(if (focused) 3.dp else 2.dp, if (focused) colors.buttonFocused else colors.onBackground.copy(alpha = 0.25f), shape)
+			.border(if (focused) 3.dp else 2.dp, if (focused) colors.focusRing else colors.onBackground.copy(alpha = 0.25f), shape)
 			.onFocusChanged { focused = it.isFocused }
 			// A text field keeps the D-pad for itself, which traps a remote in it: up and down leave the field, and OK
 			// brings the keyboard back after it was closed.

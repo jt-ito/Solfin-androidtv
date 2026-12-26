@@ -63,6 +63,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.ImageType
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.composable.SmoothBringIntoViewSpec
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter
 import org.jellyfin.androidtv.ui.presentation.CardViewHolderContent
@@ -99,6 +100,9 @@ class LibraryGridState {
 	internal val gridFocus = FocusRequester()
 	internal var focusedLetter by mutableStateOf<String?>(null)
 }
+
+@OptIn(ExperimentalFoundationApi::class)
+private val GridScroll = SmoothBringIntoViewSpec(CenterFocusedSpec)
 
 private val GridStartPadding = 56.dp
 private val GridSpacing = 14.dp
@@ -142,7 +146,7 @@ fun LibraryGrid(
 			val endPadding = 8.dp
 			val cardWidth = (maxWidth - GridStartPadding - endPadding - GridSpacing * (columns - 1)) / columns
 
-			CompositionLocalProvider(LocalBringIntoViewSpec provides CenterFocusedSpec) {
+			CompositionLocalProvider(LocalBringIntoViewSpec provides GridScroll) {
 				LazyVerticalGrid(
 					columns = GridCells.Fixed(columns),
 					state = gridState,
@@ -224,7 +228,7 @@ private fun LibraryGridItem(
 	) {
 		Box(
 			modifier = Modifier
-				.then(if (focused) Modifier.border(3.dp, JellyfinTheme.colorScheme.buttonFocused, shape) else Modifier)
+				.then(if (focused) Modifier.border(3.dp, JellyfinTheme.colorScheme.focusRing, shape) else Modifier)
 				.padding(2.dp)
 		) {
 			CardViewHolderContent(
@@ -295,6 +299,7 @@ private fun LetterStrip(state: LibraryGridState, listener: LibraryGridListener) 
 					.width(26.dp)
 					.clip(CircleShape)
 					.background(if (focused) colors.buttonFocused else androidx.compose.ui.graphics.Color.Transparent)
+					.then(if (focused) Modifier.border(2.dp, colors.buttonFocusedOutline, CircleShape) else Modifier)
 					.onFocusChanged { focused = it.isFocused }
 					.combinedClickable(
 						interactionSource = remember { MutableInteractionSource() },

@@ -62,7 +62,7 @@ fun ListControl(
 		modifier = modifier
 			.fillMaxWidth()
 			.background(backgroundColor, LocalShapes.current.large)
-			.then(if (focused && enabled) Modifier.border(3.dp, JellyfinTheme.colorScheme.buttonFocused, LocalShapes.current.large) else Modifier)
+			.then(if (focused && enabled) Modifier.border(3.dp, JellyfinTheme.colorScheme.focusRing, LocalShapes.current.large) else Modifier)
 			.clip(LocalShapes.current.large)
 			.alpha(if (enabled) 1f else 0.4f),
 	) {

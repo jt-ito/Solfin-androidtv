@@ -30,7 +30,7 @@ fun ItemCard(
 	focused: Boolean = false,
 ) {
 	val scale by animateFloatAsState(if (focused) 1.06f else 1f, tween(140), label = "cardScale")
-	val ring = JellyfinTheme.colorScheme.buttonFocused
+	val ring = JellyfinTheme.colorScheme.focusRing
 
 	Box(
 		modifier = modifier

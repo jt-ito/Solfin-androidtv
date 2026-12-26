@@ -62,6 +62,7 @@ import org.jellyfin.androidtv.ui.navigation.Destinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.playback.MediaManager;
 import org.jellyfin.androidtv.ui.playback.PlaybackLauncher;
+import org.jellyfin.androidtv.ui.playback.VideoQueueManager;
 import org.jellyfin.androidtv.ui.presentation.CardPresenter;
 import org.jellyfin.androidtv.ui.presentation.CustomListRowPresenter;
 import org.jellyfin.androidtv.ui.presentation.InfoCardPresenter;
@@ -152,6 +153,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
     private final Lazy<KeyProcessor> keyProcessor = inject(KeyProcessor.class);
     final Lazy<PlaybackHelper> playbackHelper = inject(PlaybackHelper.class);
+    private final Lazy<VideoQueueManager> videoQueueManager = inject(VideoQueueManager.class);
     private final Lazy<ImageHelper> imageHelper = inject(ImageHelper.class);
     private final Lazy<InteractionTrackerViewModel> interactionTracker = inject(InteractionTrackerViewModel.class);
 
@@ -171,7 +173,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         mRowsFragment.setOnItemViewClickedListener(new ItemViewClickedListener());
         mRowsFragment.setOnItemViewSelectedListener(new ItemViewSelectedListener());
 
-        mDorPresenter = new MyDetailsOverviewRowPresenter(markdownRenderer.getValue());
+        mDorPresenter = new MyDetailsOverviewRowPresenter(markdownRenderer.getValue(), videoQueueManager.getValue());
 
         mItemId = Utils.uuidOrNull(getArguments().getString("ItemId"));
         mChannelId = Utils.uuidOrNull(getArguments().getString("ChannelId"));
@@ -271,6 +273,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                                 showMoreButtonIfNeeded();
                             }
                             updateWatched();
+                            // Other tracks may have been picked while it played
+                            if (mDetailsOverviewRow != null && mDorPresenter.getViewHolder() != null) {
+                                mDetailsOverviewRow.clearPickedTracks();
+                                mDorPresenter.getViewHolder().setTracks(mDetailsOverviewRow);
+                            }
                             mLastUpdated = Instant.now();
                             return null;
                         });
@@ -1120,6 +1127,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                     if (item == null) return null;
 
                     mBaseItem = item;
+                    // The tracks of another version are numbered differently
+                    mDetailsOverviewRow.clearPickedTracks();
                     mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
                     if (mVersionsButton != null) mVersionsButton.requestFocus();
                     return null;
@@ -1246,6 +1255,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 }
 
                 interactionTracker.getValue().notifyStartSession(item, response);
+                videoQueueManager.getValue().setTrackChoice(mDetailsOverviewRow == null ? null : mDetailsOverviewRow.getTrackChoice(item.getId()));
                 KoinJavaComponent.<PlaybackLauncher>get(PlaybackLauncher.class).launch(getContext(), response, pos, false, 0, shuffle);
             }
         });

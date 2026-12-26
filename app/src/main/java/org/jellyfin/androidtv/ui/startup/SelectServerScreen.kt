@@ -264,7 +264,7 @@ private fun ServerTile(
 				.border(
 					width = if (focused) 4.dp else if (addTile || failed) 3.dp else 0.dp,
 					color = when {
-						focused -> colors.buttonFocused
+						focused -> colors.focusRing
 						failed -> colors.recording
 						else -> colors.onBackground.copy(alpha = 0.35f)
 					},

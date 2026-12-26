@@ -26,6 +26,8 @@ private val jellyfinColors = ColorSchemeValues(
 	button = Color(0xB3747474),
 	onButton = Color(0xFFDDDDDD),
 	buttonFocused = Color(0xE6CCCCCC),
+	buttonFocusedOutline = Color.Transparent,
+	focusRing = Color(0xE6CCCCCC),
 	onButtonFocused = Color(0xFF444444),
 	buttonDisabled = Color(0x33747474),
 	onButtonDisabled = Color(0xFF686868),
@@ -61,9 +63,11 @@ private val nebulaMuted = Color(0xFF8B8B96)
 private val nebulaColors = ColorSchemeValues(
 	background = Color(0xFF0B0B0D),
 	onBackground = nebulaText,
-	button = Color(0xCC1C1C22),
+	button = Color(0xCC141418),
 	onButton = nebulaText,
-	buttonFocused = nebulaViolet,
+	buttonFocused = Color(0xF2282040),
+	buttonFocusedOutline = nebulaViolet,
+	focusRing = nebulaViolet,
 	onButtonFocused = Color.White,
 	buttonDisabled = Color(0x331C1C22),
 	onButtonDisabled = Color(0xFF55555F),
@@ -110,6 +114,10 @@ class ColorScheme internal constructor(private val values: () -> ColorSchemeValu
 	val button: Color get() = values().button
 	val onButton: Color get() = values().onButton
 	val buttonFocused: Color get() = values().buttonFocused
+	val buttonFocusedOutline: Color get() = values().buttonFocusedOutline
+
+	/** The ring around cards, pictures and text fields that have the focus. */
+	val focusRing: Color get() = values().focusRing
 	val onButtonFocused: Color get() = values().onButtonFocused
 	val buttonDisabled: Color get() = values().buttonDisabled
 	val onButtonDisabled: Color get() = values().onButtonDisabled
@@ -150,6 +158,8 @@ internal data class ColorSchemeValues(
 	val button: Color,
 	val onButton: Color,
 	val buttonFocused: Color,
+	val buttonFocusedOutline: Color,
+	val focusRing: Color,
 	val onButtonFocused: Color,
 	val buttonDisabled: Color,
 	val onButtonDisabled: Color,

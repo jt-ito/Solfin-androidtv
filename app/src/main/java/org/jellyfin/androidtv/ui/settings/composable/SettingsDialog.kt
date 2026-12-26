@@ -19,7 +19,7 @@ fun SettingsDialog(
 	modifier: Modifier = Modifier,
 	screen: @Composable BoxScope.() -> Unit,
 ) {
-	val duration = 400
+	val duration = 160
 	DialogBase(
 		visible = visible,
 		onDismissRequest = onDismissRequest,

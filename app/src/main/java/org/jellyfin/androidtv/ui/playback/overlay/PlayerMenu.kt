@@ -65,7 +65,10 @@ fun showPlayerMenu(
 		width = dp(300)
 		// The buttons are at the bottom, so there is only room above them and the list opens upwards
 		height = min(items.size * rowHeight + padding * 2, context.resources.displayMetrics.heightPixels * 3 / 5)
-		setDropDownGravity(Gravity.START)
+		// Lined up with the other side of the button where it would run into the edge of the screen
+		val left = IntArray(2).also(anchor::getLocationOnScreen)[0]
+		val fits = left + width + padding <= context.resources.displayMetrics.widthPixels
+		setDropDownGravity(if (fits) Gravity.START else Gravity.END)
 		verticalOffset = -dp(8)
 		setBackgroundDrawable(rounded(0xF2141418.toInt(), 16).apply {
 			setStroke(dp(1), 0x1FFFFFFF)

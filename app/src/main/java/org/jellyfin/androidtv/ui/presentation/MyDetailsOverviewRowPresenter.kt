@@ -5,16 +5,20 @@ import androidx.core.view.isVisible
 import androidx.leanback.widget.RowPresenter
 import org.jellyfin.androidtv.ui.DetailRowView
 import org.jellyfin.androidtv.ui.itemdetail.MyDetailsOverviewRow
+import org.jellyfin.androidtv.ui.itemdetail.showTrackCards
+import org.jellyfin.androidtv.ui.playback.VideoQueueManager
 import org.jellyfin.androidtv.util.InfoLayoutHelper
 import org.jellyfin.androidtv.util.MarkdownRenderer
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 class MyDetailsOverviewRowPresenter(
 	private val markdownRenderer: MarkdownRenderer,
+	private val videoQueueManager: VideoQueueManager,
 ) : RowPresenter() {
 	class ViewHolder(
 		private val detailRowView: DetailRowView,
 		private val markdownRenderer: MarkdownRenderer,
+		private val videoQueueManager: VideoQueueManager,
 	) : RowPresenter.ViewHolder(detailRowView) {
 		private val binding get() = detailRowView.binding
 
@@ -49,7 +53,15 @@ class MyDetailsOverviewRowPresenter(
 
 				binding.fdButtonRow.addView(button)
 			}
+
+			setTracks(row)
 		}
+
+		fun setTracks(row: MyDetailsOverviewRow) = binding.fdTrackRow.showTrackCards(
+			row,
+			lastAudioLanguage = videoQueueManager.getLastPlayedAudioLanguageIsoCode(),
+			lastSubtitleLanguage = videoQueueManager.getLastPlayedSubtitleLanguageIsoCode(),
+		)
 
 		fun setTitle(title: String?) {
 			binding.fdTitle.text = title
@@ -73,7 +85,7 @@ class MyDetailsOverviewRowPresenter(
 
 	override fun createRowViewHolder(parent: ViewGroup): ViewHolder {
 		val view = DetailRowView(parent.context)
-		viewHolder = ViewHolder(view, markdownRenderer)
+		viewHolder = ViewHolder(view, markdownRenderer, videoQueueManager)
 		return viewHolder!!
 	}
 

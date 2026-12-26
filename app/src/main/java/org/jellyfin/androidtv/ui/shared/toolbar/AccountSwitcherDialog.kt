@@ -262,7 +262,7 @@ fun AccountTile(
 			Box(
 				modifier = Modifier
 					.size(avatarSize)
-					.border(width = if (focused) 4.dp else 0.dp, color = if (focused) colors.buttonFocused else Color.Transparent, shape = CircleShape)
+					.border(width = if (focused) 4.dp else 0.dp, color = if (focused) colors.focusRing else Color.Transparent, shape = CircleShape)
 					.padding(if (focused) 6.dp else 0.dp)
 					.clip(CircleShape)
 					.then(if (addTile) Modifier.border(3.dp, colors.onBackground.copy(alpha = 0.35f), CircleShape) else Modifier.background(colors.badge)),

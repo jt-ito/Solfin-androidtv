@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android" android:enterFadeDuration="@integer/button_fade_duration" android:exitFadeDuration="@integer/button_fade_duration">
-    <!-- In focus: the light circle the side menu and the other buttons use, with a dark icon on it -->
+    <!-- In focus: the same look as the other buttons -->
     <item android:state_enabled="true" android:state_focused="true">
         <shape android:shape="oval">
-            <solid android:color="@color/button_default_highlight_background" />
+            <solid android:color="?attr/buttonDefaultHighlightBackground" />
+            <stroke android:width="2dp" android:color="?attr/buttonDefaultHighlightStroke" />
         </shape>
     </item>
     <!-- Switched on: a soft circle, with the icon in the accent color -->
