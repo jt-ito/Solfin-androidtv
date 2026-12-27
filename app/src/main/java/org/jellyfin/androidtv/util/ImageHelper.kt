@@ -7,6 +7,7 @@ import androidx.annotation.AnyRes
 import org.jellyfin.androidtv.util.apiclient.albumPrimaryImage
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.androidtv.util.apiclient.itemImages
+import org.jellyfin.androidtv.util.apiclient.parentBackdropImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
 import org.jellyfin.androidtv.util.apiclient.seriesPrimaryImage
 import org.jellyfin.androidtv.util.apiclient.seriesThumbImage
@@ -68,6 +69,11 @@ class ImageHelper(
 			fillHeight = fillHeight,
 		)
 	}
+
+	/** A picture of the series of an episode, for an episode whose own picture can give away the story. */
+	fun getSpoilerFreeImageUrl(item: BaseItemDto, fillWidth: Int, fillHeight: Int): String? =
+		(item.parentImages[ImageType.THUMB] ?: item.seriesThumbImage ?: item.parentBackdropImages.firstOrNull())
+			?.getUrl(api = api, fillWidth = fillWidth, fillHeight = fillHeight)
 
 	fun getLogoImageUrl(
 		item: BaseItemDto?,

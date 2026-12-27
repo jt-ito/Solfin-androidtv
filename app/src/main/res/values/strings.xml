@@ -128,7 +128,7 @@
     <string name="msg_cancel_entire_series">Are you sure you want to cancel this ENTIRE SERIES?</string>
     <string name="pref_audio_direct">Direct</string>
     <string name="pref_audio_compat">Downmix to stereo</string>
-    <string name="pref_audio_night_mode">Audio night mode (experimental)</string>
+    <string name="pref_audio_night_mode">Normalize volume</string>
     <string name="lbl_audio_output">Audio output</string>
     <string name="lbl_goto_series">Go to series</string>
     <string name="lbl_enable_debug">Debug options</string>
@@ -202,7 +202,7 @@
     <string name="dovi_profile_7_description">Dual-layer with Enhancement Layer</string>
     <string name="dovi_profile_8">Dolby Vision Profile 8</string>
     <string name="dovi_profile_8_description">Single-layer with HDR10 fallback</string>
-    <string name="desc_audio_night_mode">Levels out audio volume automatically</string>
+    <string name="desc_audio_night_mode">Turns loud music down and quiet voices up. Surround sound stays surround sound, but Dolby and DTS are decoded on this device instead of by your receiver.</string>
     <string name="lbl_zoom">Zoom</string>
     <string name="playback_info">Playback info</string>
     <string name="playback_info_play_method">Play method: %1$s</string>
@@ -467,7 +467,9 @@
     <string name="private_manage_caption">Needs the PIN of the hidden titles</string>
     <string name="private_is_private">Private</string>
     <string name="private_is_public">Not private</string>
-    <string name="extras_ratings">Ratings</string>
+    <string name="lbl_written_by">Written by</string>
+    <string name="lbl_off">Off</string>
+    <string name="lbl_studios">Studios</string>
     <string name="extras_elsewhere">Where to watch (%1$s)</string>
     <string name="extras_stream">Stream</string>
     <string name="extras_free">Free</string>
@@ -883,6 +885,8 @@
     <string name="eac3_atmos">DD+ Atmos</string>
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="syncplay_react">React</string>
+    <string name="syncplay_skin_tone">Default skin tone  %1$s</string>
+    <string name="syncplay_skin_tone_hint">Hold OK on a hand for other skin tones</string>
     <string name="syncplay_mute_all">Mute all reactions</string>
     <string name="syncplay_unmute_all">Unmute all reactions</string>
     <string name="syncplay_mute">Mute %1$s</string>

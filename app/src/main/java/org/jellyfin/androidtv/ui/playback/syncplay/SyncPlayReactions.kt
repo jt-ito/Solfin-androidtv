@@ -29,7 +29,13 @@ object SyncPlayReactions {
 	const val HEADER = "SyncPlayReaction"
 
 	/** The server refuses anything that is not on its own list, which is this one. */
-	val EMOJIS = listOf("👍", "❤️", "😂", "😮", "😢", "👏", "🔥", "🎉")
+	val EMOJIS = listOf("👍", "👎", "👏", "💪", "🖕", "❤️", "🔥", "🎉", "😂", "😭", "😢", "😮", "😱", "🤬", "🥱", "😴")
+
+	/** The ones that come in skin tones. */
+	val HANDS = setOf("👍", "👎", "👏", "💪", "🖕")
+
+	/** None (yellow), then light to dark; written right behind the emoji. */
+	val TONES = listOf("", "\uD83C\uDFFB", "\uD83C\uDFFC", "\uD83C\uDFFD", "\uD83C\uDFFE", "\uD83C\uDFFF")
 
 	private const val SHOWN_MS = 3_500L
 

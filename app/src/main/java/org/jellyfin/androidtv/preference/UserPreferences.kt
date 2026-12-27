@@ -131,7 +131,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var audioBehaviour = enumPreference("audio_behavior", AudioBehavior.DIRECT_STREAM)
 
 		/**
-		 * Preferred behavior for audio streaming.
+		 * Even out loud and quiet parts of videos.
 		 */
 		var audioNightMode = enumPreference("audio_night_mode", false)
 

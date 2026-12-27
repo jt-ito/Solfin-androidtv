@@ -22,6 +22,9 @@ class UserSettingPreferences(
 		// Shared with the web client
 		val spoilerGuard = booleanPreference("spoilerGuard", false)
 
+		// Shared with the web client: which of SyncPlayReactions.TONES hands are sent in
+		val reactionSkinTone = intPreference("reactionSkinTone", 0)
+
 		// Saved by the Solfin web client with the account; empty means it was never changed, which is on
 		val randomButton = stringPreference("extras.randomButton", "")
 		val randomType = stringPreference("extras.randomType", "")

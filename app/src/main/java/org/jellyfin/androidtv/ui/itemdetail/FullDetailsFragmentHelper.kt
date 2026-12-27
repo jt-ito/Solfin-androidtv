@@ -10,10 +10,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.model.DataRefreshService
+import org.jellyfin.androidtv.data.model.InfoItem
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.shared.HiddenContentUi
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.apiclient.getSeriesOverview
 import org.jellyfin.androidtv.util.popupMenu
@@ -30,6 +32,7 @@ import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaType
+import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.SeriesTimerInfoDto
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUID
@@ -99,6 +102,14 @@ fun FullDetailsFragment.showDetailsMenu(
 	if (goToSeriesButton?.isVisible == false) {
 		item(getString(R.string.lbl_goto_series)) { gotoSeries() }
 	}
+
+	if (hideButton?.isVisible == false) {
+		item(getString(R.string.hidden_hide)) { HiddenContentUi.hide(this@showDetailsMenu, baseItemDto) }
+	}
+
+	if (deleteButton?.isVisible == false) {
+		item(getString(R.string.lbl_delete)) { deleteItem() }
+	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(
@@ -109,6 +120,18 @@ fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoD
 	name = timer.name,
 	overview = timer.getSeriesOverview(requireContext()),
 )
+
+/** What the web client lists under a title: who made it and what it is. */
+fun FullDetailsFragment.detailFacts(item: BaseItemDto): List<InfoItem> {
+	fun people(type: PersonKind) = item.people.orEmpty().filter { it.type == type }.mapNotNull { it.name }.distinct().joinToString()
+
+	return listOf(
+		InfoItem(getString(R.string.lbl_directed_by), people(PersonKind.DIRECTOR)),
+		InfoItem(getString(R.string.lbl_written_by), people(PersonKind.WRITER)),
+		InfoItem(getString(R.string.lbl_studios), item.studios.orEmpty().mapNotNull { it.name }.joinToString()),
+		InfoItem(getString(R.string.lbl_genres), item.genres.orEmpty().joinToString()),
+	)
+}
 
 fun FullDetailsFragment.toggleFavorite() {
 	val itemMutationRepository by inject<ItemMutationRepository>()

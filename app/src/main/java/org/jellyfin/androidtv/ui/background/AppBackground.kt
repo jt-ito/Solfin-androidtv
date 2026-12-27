@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
@@ -60,11 +61,20 @@ private fun AppThemeBackground() {
 	}
 }
 
+/** Dark enough behind the text, from the title down, while the top of the picture stays clear. */
+private val DetailsFade = Brush.verticalGradient(
+	0f to Color(0x660B0B0D),
+	0.3f to Color(0xA60B0B0D),
+	0.65f to Color(0xF20B0B0D),
+	1f to Color(0xFF0B0B0D),
+)
+
 @Composable
 fun AppBackground() {
 	val backgroundService = koinInject<BackgroundService>()
 	val currentBackground by backgroundService.currentBackground.collectAsState()
 	val blurBackground by backgroundService.blurBackground.collectAsState()
+	val detailsPage by backgroundService.detailsPage.collectAsState()
 	val enabled by backgroundService.enabled.collectAsState()
 
 	if (enabled) {
@@ -82,10 +92,15 @@ fun AppBackground() {
 					contentDescription = null,
 					alignment = Alignment.Center,
 					contentScale = ContentScale.Crop,
-					colorFilter = ColorFilter.tint(colorResource(R.color.background_filter), BlendMode.SrcAtop),
+					colorFilter = if (detailsPage) null else ColorFilter.tint(colorResource(R.color.background_filter), BlendMode.SrcAtop),
 					modifier = Modifier
 						.fillMaxSize()
-						.then(if (blurBackground) Modifier.blur(10.dp) else Modifier)
+						.then(if (blurBackground && !detailsPage) Modifier.blur(10.dp) else Modifier)
+				)
+				if (detailsPage) Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.background(DetailsFade)
 				)
 			} else {
 				AppThemeBackground()

@@ -4,9 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.media.audiofx.DynamicsProcessing;
-import android.media.audiofx.DynamicsProcessing.Limiter;
-import android.media.audiofx.Equalizer;
 import android.net.Uri;
 import android.os.Handler;
 import android.util.TypedValue;
@@ -35,7 +32,7 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.analytics.AnalyticsListener;
+import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.exoplayer.util.EventLogger;
@@ -57,6 +54,8 @@ import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
 import org.jellyfin.sdk.model.api.PlayMethod;
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod;
+import org.jellyfin.androidtv.ui.playback.audio.VolumeLevelingAudioProcessor;
+import org.jellyfin.androidtv.ui.playback.audio.VolumeLevelingAudioSink;
 import org.koin.java.KoinJavaComponent;
 
 import java.util.ArrayList;
@@ -77,9 +76,6 @@ import timber.log.Timber;
 public class VideoManager {
     private ZoomMode mZoomMode;
     private Activity mActivity;
-    private Equalizer mEqualizer;
-    private DynamicsProcessing mDynamicsProcessing;
-    private Limiter mLimiter;
     private PlaybackControllerNotifiable mPlaybackControllerNotifiable;
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
@@ -89,7 +85,7 @@ public class VideoManager {
     private long mMetaDuration = -1;
     private long lastExoPlayerPosition = -1;
     private long mStartToAlign = 0;
-    private boolean nightModeEnabled;
+    private VolumeLevelingAudioSink mAudioSink;
 
     public boolean isContracted = false;
 
@@ -102,7 +98,6 @@ public class VideoManager {
     public VideoManager(@NonNull Activity activity, @NonNull View view, @NonNull PlaybackOverlayFragmentHelper helper) {
         mActivity = activity;
         _helper = helper;
-        nightModeEnabled = userPreferences.get(UserPreferences.Companion.getAudioNightMode());
 
         boolean assDirectPlay = userPreferences.get(UserPreferences.Companion.getAssDirectPlay());
         AssHandler assHandler = assDirectPlay ? new AssHandler(AssRenderType.OVERLAY_OPEN_GL, new AssHandlerConfig()) : null;
@@ -116,16 +111,6 @@ public class VideoManager {
 
         if (userPreferences.get(UserPreferences.Companion.getDebuggingEnabled())) {
             mExoPlayer.addAnalyticsListener(new EventLogger());
-        }
-
-        // Volume normalisation (audio night mode).
-        if (nightModeEnabled) {
-            mExoPlayer.addAnalyticsListener(new AnalyticsListener() {
-                @Override
-                public void onAudioSessionIdChanged(AnalyticsListener.EventTime eventTime, int audioSessionId) {
-                    VideoManagerHelperKt.applyAudioNightmode(audioSessionId);
-                }
-            });
         }
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
@@ -247,7 +232,14 @@ public class VideoManager {
      */
     private ExoPlayer.Builder configureExoplayerBuilder(Context context, AssHandler assHandler) {
         ExoPlayer.Builder exoPlayerBuilder = new ExoPlayer.Builder(context);
-        DefaultRenderersFactory defaultRendererFactory = new DefaultRenderersFactory(context);
+        mAudioSink = new VolumeLevelingAudioSink(context, new VolumeLevelingAudioProcessor());
+        mAudioSink.setLevelVolume(userPreferences.get(UserPreferences.Companion.getAudioNightMode()));
+        DefaultRenderersFactory defaultRendererFactory = new DefaultRenderersFactory(context) {
+            @Override
+            protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput, boolean enableAudioOutputPlaybackParams) {
+                return mAudioSink;
+            }
+        };
         defaultRendererFactory.setEnableDecoderFallback(true);
         defaultRendererFactory.setExtensionRendererMode(determineExoPlayerExtensionRendererMode());
 
@@ -619,6 +611,34 @@ public class VideoManager {
             return false;
         }
         return true;
+    }
+
+    public boolean isLevelingVolume() {
+        return mAudioSink.getLevelVolume();
+    }
+
+    /** Evens out loud and quiet parts, right away and for the videos to come. */
+    public void setLevelVolume(boolean enabled) {
+        userPreferences.set(UserPreferences.Companion.getAudioNightMode(), enabled);
+        mAudioSink.setLevelVolume(enabled);
+
+        // Dolby and DTS go to the receiver untouched or are decoded here, and the player only chooses when it opens the track
+        if (isInitialized() && mAudioSink.needsRestart(mExoPlayer.getAudioFormat())) {
+            setAudioTrackDisabled(true);
+            mExoPlayer.addListener(new Player.Listener() {
+                @Override
+                public void onTracksChanged(@NonNull Tracks tracks) {
+                    mExoPlayer.removeListener(this);
+                    setAudioTrackDisabled(false);
+                }
+            });
+        }
+    }
+
+    private void setAudioTrackDisabled(boolean disabled) {
+        mExoPlayer.setTrackSelectionParameters(mExoPlayer.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, disabled)
+                .build());
     }
 
     public float getPlaybackSpeed() {

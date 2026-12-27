@@ -1,38 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- A round button that says what it does while it has the focus, or a wide one with its text inside -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:duplicateParentState="true"
-    android:layoutDirection="ltr">
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@+id/imageButton"
-        style="@style/Button.Default"
-        android:layout_width="70dp"
-        android:layout_height="40dp"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true"
-        android:clickable="false"
+    <LinearLayout
+        android:id="@+id/button"
+        android:layout_width="wrap_content"
+        android:layout_height="52dp"
+        android:background="@drawable/button_round"
         android:duplicateParentState="true"
-        app:tint="@drawable/button_icon_tint"
-        tools:ignore="UnusedAttribute"
-        tools:src="@drawable/ic_play"
-        android:layoutDirection="locale" />
+        android:gravity="center"
+        android:minWidth="52dp"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/imageButton"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:duplicateParentState="true"
+            android:scaleType="fitCenter"
+            app:tint="@drawable/button_icon_tint"
+            tools:src="@drawable/ic_play" />
+
+        <TextView
+            android:id="@+id/insideLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="Play" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/label"
-        android:layout_width="79dp"
+        android:layout_width="68dp"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/imageButton"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="2dp"
-        android:alpha=".7"
-        android:gravity="center"
-        android:maxLines="2"
-        android:paddingStart="5dp"
-        android:paddingEnd="5dp"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:lines="2"
+        android:textColor="@color/white"
         android:textSize="12sp"
+        android:visibility="invisible"
         tools:text="TextView" />
-</RelativeLayout>
+</LinearLayout>

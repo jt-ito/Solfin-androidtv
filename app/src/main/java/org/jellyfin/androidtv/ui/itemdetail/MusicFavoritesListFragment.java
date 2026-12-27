@@ -113,6 +113,7 @@ public class MusicFavoritesListFragment extends Fragment implements View.OnKeyLi
         play.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) mScrollView.smoothScrollTo(0, 0);
         });
+        play.setPrimary(true);
         mButtonRow.addView(play);
         play.requestFocus();
 

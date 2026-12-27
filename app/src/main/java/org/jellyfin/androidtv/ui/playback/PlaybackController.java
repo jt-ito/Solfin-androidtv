@@ -1523,6 +1523,14 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return hasInitializedVideoManager() ? mVideoManager.getZoomMode() : ZoomMode.FIT;
     }
 
+    public boolean isLevelingVolume() {
+        return hasInitializedVideoManager() && mVideoManager.isLevelingVolume();
+    }
+
+    public void setLevelVolume(boolean enabled) {
+        if (hasInitializedVideoManager()) mVideoManager.setLevelVolume(enabled);
+    }
+
     public void setZoom(@NonNull ZoomMode mode) {
         if (hasInitializedVideoManager())
             mVideoManager.setZoom(mode);

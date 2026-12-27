@@ -51,6 +51,7 @@ import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SyncPlayReactAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SelectQualityAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SettingsMenuAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.NormalizeVolumeAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SkipNextAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.SkipPreviousAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ZoomAction;
@@ -84,6 +85,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private ChapterAction chapterAction;
     private NextChapterAction nextChapterAction;
     private SettingsMenuAction settingsMenuAction;
+    private NormalizeVolumeAction normalizeVolumeAction;
     private final BookmarkMarkers bookmarkMarkers = new BookmarkMarkers(KoinJavaComponent.get(BookmarkRepository.class));
 
     // TV actions
@@ -266,6 +268,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         episodeListAction.setLabels(new String[]{context.getString(R.string.episodes_list)});
         chapterAction = new ChapterAction(context, this);
         nextChapterAction = new NextChapterAction(context, this);
+        normalizeVolumeAction = new NormalizeVolumeAction(context, this);
+        normalizeVolumeAction.setLabels(new String[]{context.getString(R.string.pref_audio_night_mode)});
         settingsMenuAction = new SettingsMenuAction(context, this);
         settingsMenuAction.setLabels(new String[]{context.getString(R.string.player_more)});
         nextChapterAction.setLabels(new String[]{context.getString(R.string.next_chapter)});
@@ -345,6 +349,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             menu.add(new Pair<>(context.getString(R.string.lbl_quality_profile), selectQualityAction));
         }
 
+        menu.add(new Pair<>(context.getString(R.string.pref_audio_night_mode), normalizeVolumeAction));
         menu.add(new Pair<>(context.getString(R.string.lbl_zoom), zoomAction));
         settingsMenuAction.setEntries(menu);
         side.add(settingsMenuAction);

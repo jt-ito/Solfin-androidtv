@@ -269,6 +269,8 @@ fun BaseItemInfoRow(
 	item: BaseItemDto,
 	mediaSource: MediaSourceInfo?,
 	includeRuntime: Boolean,
+	/** On the page of a title, which says elsewhere which episode it is and which tracks it has. */
+	isDetails: Boolean = false,
 ) {
 	val userPreferences = koinInject<UserPreferences>()
 
@@ -281,7 +283,7 @@ fun BaseItemInfoRow(
 
 		when (item.type) {
 			BaseItemKind.EPISODE -> {
-				InfoRowSeasonEpisode(item)
+				if (!isDetails) InfoRowSeasonEpisode(item)
 				InfoRowDate(item)
 				if (includeRuntime) item.runTimeTicks?.ticks?.let { BaseItemInfoRowRuntime(it) }
 				item.officialRating?.let { InfoRowParentalRating(it) }
@@ -412,6 +414,7 @@ class BaseItemInfoRowView @JvmOverloads constructor(
 	private val _item = MutableStateFlow<BaseItemDto?>(null)
 	private val _mediaSource = MutableStateFlow<MediaSourceInfo?>(null)
 	private val _includeRuntime = MutableStateFlow(false)
+	private val _isDetails = MutableStateFlow(false)
 
 	var item: BaseItemDto?
 		get() = _item.value
@@ -431,6 +434,12 @@ class BaseItemInfoRowView @JvmOverloads constructor(
 			_includeRuntime.value = value
 		}
 
+	var isDetails: Boolean
+		get() = _isDetails.value
+		set(value) {
+			_isDetails.value = value
+		}
+
 	init {
 		isFocusable = false
 		descendantFocusability = FOCUS_BLOCK_DESCENDANTS
@@ -441,7 +450,8 @@ class BaseItemInfoRowView @JvmOverloads constructor(
 		val item by _item.collectAsState()
 		val mediaSource by _mediaSource.collectAsState()
 		val includeRuntime by _includeRuntime.collectAsState()
+		val isDetails by _isDetails.collectAsState()
 
-		item?.let { BaseItemInfoRow(it, mediaSource, includeRuntime) }
+		item?.let { BaseItemInfoRow(it, mediaSource.takeUnless { isDetails }, includeRuntime, isDetails) }
 	}
 }

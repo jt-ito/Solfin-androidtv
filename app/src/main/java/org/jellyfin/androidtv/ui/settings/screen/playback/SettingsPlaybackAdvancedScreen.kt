@@ -282,6 +282,7 @@ fun SettingsPlaybackAdvancedScreen() {
 
 			ListButton(
 				headingContent = { Text(stringResource(R.string.pref_audio_night_mode)) },
+				captionContent = { Text(stringResource(R.string.desc_audio_night_mode)) },
 				trailingContent = { Checkbox(checked = audioNightMode) },
 				onClick = { audioNightMode = !audioNightMode },
 				modifier = Modifier.focusKey("audio_night_mode")

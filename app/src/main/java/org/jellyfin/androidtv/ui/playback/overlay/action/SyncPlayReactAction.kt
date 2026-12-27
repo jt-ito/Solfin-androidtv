@@ -2,26 +2,29 @@ package org.jellyfin.androidtv.ui.playback.overlay.action
 
 import android.content.Context
 import android.view.View
-import android.widget.ListPopupWindow
+import android.widget.PopupWindow
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.repository.ToridameRepository
+import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
-import org.jellyfin.androidtv.ui.playback.overlay.showPlayerMenu
+import org.jellyfin.androidtv.ui.playback.overlay.ReactionMenuItem
+import org.jellyfin.androidtv.ui.playback.overlay.showReactionMenu
 import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager
 import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayReactions
 import org.koin.android.ext.android.inject
 
-/** Sends an emoji to the watch party, and mutes everyone's or one person's. */
+/** Sends an emoji to the watch party, and mutes everyone's or one person's. Holding a hand offers its other skin tones. */
 class SyncPlayReactAction(
 	context: Context,
 	customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
 ) : CustomAction(context, customPlaybackTransportControlGlue) {
-	private var popup: ListPopupWindow? = null
+	private var popup: PopupWindow? = null
+	private var tonePopup: PopupWindow? = null
 
 	init {
 		initializeWithIcon(R.drawable.ic_react_lucide)
@@ -38,45 +41,64 @@ class SyncPlayReactAction(
 		val repository by fragment.inject<ToridameRepository>()
 		val users by fragment.inject<UserRepository>()
 
-		val emojis = SyncPlayReactions.EMOJIS
+		val settings by fragment.inject<UserSettingPreferences>()
+
 		val me = users.currentUser.value?.name
 		val others = manager.group.value?.participants.orEmpty().filter { it != me }
+		val tone = SyncPlayReactions.TONES.getOrElse(settings[UserSettingPreferences.reactionSkinTone]) { "" }
 
-		val items = emojis.mapIndexed { i, emoji -> i to emoji } +
-			(MUTE_ALL to context.getString(if (SyncPlayReactions.mutedAll) R.string.syncplay_unmute_all else R.string.syncplay_mute_all)) +
-			others.mapIndexed { i, name ->
-				MUTE_ONE + i to context.getString(if (name in SyncPlayReactions.muted) R.string.syncplay_unmute else R.string.syncplay_mute, name)
-			}
+		fun send(emoji: String) {
+			dismissPopup()
+			fragment.lifecycleScope.launch { repository.react(emoji) }
+		}
 
-		fragment.setFading(false)
-		dismissPopup()
-		popup = showPlayerMenu(
-			context,
-			view,
-			items = items,
-			checkedId = NOTHING,
-			onDismiss = {
-				fragment.setFading(true)
-				popup = null
-			},
-		) { picked ->
-			when {
-				picked == MUTE_ALL -> SyncPlayReactions.mutedAll = !SyncPlayReactions.mutedAll
-				picked >= MUTE_ONE -> others[picked - MUTE_ONE].let { name ->
-					if (!SyncPlayReactions.muted.remove(name)) SyncPlayReactions.muted.add(name)
+		val emojis = SyncPlayReactions.EMOJIS.map { emoji ->
+			if (emoji !in SyncPlayReactions.HANDS) ReactionMenuItem(emoji) { send(emoji) }
+			else ReactionMenuItem(
+				label = emoji + tone,
+				onHold = { button ->
+					val tones = SyncPlayReactions.TONES.map { other -> ReactionMenuItem(emoji + other) { send(emoji + other) } }
+					tonePopup = showReactionMenu(context, button, tones, window = view)
+				},
+			) { send(emoji + tone) }
+		}
+
+		val rows = buildList {
+			add(ReactionMenuItem(context.getString(R.string.syncplay_skin_tone, "👍$tone")) { button ->
+				val tones = SyncPlayReactions.TONES.mapIndexed { i, other ->
+					ReactionMenuItem("👍$other") {
+						settings[UserSettingPreferences.reactionSkinTone] = i
+						fragment.lifecycleScope.launch { settings.commit() }
+						dismissPopup()
+						// Again, now with the hands in that tone
+						handleClickAction(playbackController, videoPlayerAdapter, context, view)
+					}
 				}
-				else -> fragment.lifecycleScope.launch { repository.react(emojis[picked]) }
+				tonePopup = showReactionMenu(context, button, tones, window = view)
+			})
+			add(ReactionMenuItem(context.getString(if (SyncPlayReactions.mutedAll) R.string.syncplay_unmute_all else R.string.syncplay_mute_all)) {
+				SyncPlayReactions.mutedAll = !SyncPlayReactions.mutedAll
+				dismissPopup()
+			})
+			for (name in others) {
+				add(ReactionMenuItem(context.getString(if (name in SyncPlayReactions.muted) R.string.syncplay_unmute else R.string.syncplay_mute, name)) {
+					if (!SyncPlayReactions.muted.remove(name)) SyncPlayReactions.muted.add(name)
+					dismissPopup()
+				})
 			}
+		}
+
+		dismissPopup()
+		fragment.setFading(false)
+		popup = showReactionMenu(context, view, emojis, context.getString(R.string.syncplay_skin_tone_hint), rows).apply {
+			setOnDismissListener { fragment.setFading(true) }
 		}
 	}
 
 	fun dismissPopup() {
+		tonePopup?.dismiss()
+		tonePopup = null
 		popup?.dismiss()
-	}
-
-	private companion object {
-		const val NOTHING = -1
-		const val MUTE_ALL = 100
-		const val MUTE_ONE = 101
+		popup = null
 	}
 }

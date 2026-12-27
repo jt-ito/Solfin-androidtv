@@ -8,12 +8,14 @@ import org.jellyfin.sdk.model.api.MediaSourceInfo
 
 object InfoLayoutHelper {
 	@JvmStatic
+	@JvmOverloads
 	fun addInfoRow(
 		context: Context,
 		item: BaseItemDto?,
 		mediaSource: MediaSourceInfo?,
 		layout: LinearLayout,
-		includeRuntime: Boolean
+		includeRuntime: Boolean,
+		isDetails: Boolean = false,
 	) {
 		// Find existing BaseItemInfoRowView or create a new one
 		var baseItemInfoRowView: BaseItemInfoRowView? = null
@@ -36,6 +38,7 @@ object InfoLayoutHelper {
 		baseItemInfoRowView.item = item
 		baseItemInfoRowView.mediaSource = mediaSource ?: item?.mediaSources?.firstOrNull()
 		baseItemInfoRowView.includeRuntime = includeRuntime
+		baseItemInfoRowView.isDetails = isDetails
 	}
 
 	@JvmStatic

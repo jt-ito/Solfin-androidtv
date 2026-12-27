@@ -377,6 +377,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             play.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) mScrollView.smoothScrollTo(0, 0);
             });
+            play.setPrimary(true);
             mButtonRow.addView(play);
 
             boolean hidePlayButton = false;

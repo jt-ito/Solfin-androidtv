@@ -55,10 +55,17 @@ class BackgroundService(
 	private var requestedUrls: Set<String>? = null
 	private var _currentBackground = MutableStateFlow<ImageBitmap?>(null)
 	private var _blurBackground = MutableStateFlow(false)
+	private val _detailsPage = MutableStateFlow(false)
 	private var _enabled = MutableStateFlow(true)
 	val currentBackground get() = _currentBackground.asStateFlow()
 	val blurBackground get() = _blurBackground.asStateFlow()
+	/** The page of a title is open: its backdrop is shown sharp and fades out below, like the banner of the web client. */
+	val detailsPage get() = _detailsPage.asStateFlow()
 	val enabled get() = _enabled.asStateFlow()
+
+	fun setDetailsPage(open: Boolean) {
+		_detailsPage.value = open
+	}
 
 	/**
 	 * Use all available backdrops from [baseItem] as background.

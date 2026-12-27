@@ -46,8 +46,12 @@ class DetailRowView @JvmOverloads constructor(
 		}
 	}
 
+	/** Always as wide as there is room: the row of the list only asks for what its content needs, which is less with a logo. */
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+		super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), heightMeasureSpec)
+
 	init {
 		binding.fdButtonRow.setOnHierarchyChangeListener(buttonsHierarchyChangeListener)
-		binding.mainImage.clipToOutline = true
+		binding.fdPoster.clipToOutline = true
 	}
 }

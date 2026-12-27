@@ -40,7 +40,6 @@ import org.jellyfin.androidtv.constant.CustomMessage;
 import org.jellyfin.androidtv.constant.QueryType;
 import org.jellyfin.androidtv.data.model.ChapterItemInfo;
 import org.jellyfin.androidtv.data.model.DataRefreshService;
-import org.jellyfin.androidtv.data.model.InfoItem;
 import org.jellyfin.androidtv.data.querying.GetAdditionalPartsRequest;
 import org.jellyfin.androidtv.data.querying.GetSpecialsRequest;
 import org.jellyfin.androidtv.data.querying.GetTrailersRequest;
@@ -230,6 +229,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     @Override
     public void onResume() {
         super.onResume();
+        backgroundService.getValue().setDetailsPage(true);
 
         ClockBehavior clockBehavior = userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior());
         if (clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_MENUS) {
@@ -273,6 +273,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                                 showMoreButtonIfNeeded();
                             }
                             updateWatched();
+                            if (mDorPresenter.getViewHolder() != null) mDorPresenter.getViewHolder().setProgress(mBaseItem);
                             // Other tracks may have been picked while it played
                             if (mDetailsOverviewRow != null && mDorPresenter.getViewHolder() != null) {
                                 mDetailsOverviewRow.clearPickedTracks();
@@ -290,6 +291,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     @Override
     public void onPause() {
         super.onPause();
+        backgroundService.getValue().setDetailsPage(false);
         stopClock();
     }
 
@@ -326,7 +328,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 if (viewholder == null) return;
 
                 if (mBaseItem != null && ((mBaseItem.getRunTimeTicks() != null && mBaseItem.getRunTimeTicks() > 0) || mBaseItem.getRunTimeTicks() != null)) {
-                    viewholder.setInfoValue3(getEndTime());
+                    viewholder.setEnds(getEnds());
                     mLoopHandler.postDelayed(this, 15000);
                 }
             }
@@ -404,8 +406,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (mRecordButton != null) mRecordButton.setActivated(id != null);
     }
 
-    private int posterHeight;
-
     @Override
     public void setRecSeriesTimer(String id) {
         if (mProgramInfo != null) mProgramInfo = JavaCompat.copyWithTimerId(mProgramInfo, id);
@@ -421,54 +421,23 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         protected MyDetailsOverviewRow doInBackground(BaseItemDto... params) {
             BaseItemDto item = params[0];
 
-            // Figure image size
-            Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
-            posterHeight = aspect > 1 ? Utils.convertDpToPixel(requireContext(), 160) : Utils.convertDpToPixel(requireContext(), item.getType() == BaseItemKind.PERSON || item.getType() == BaseItemKind.MUSIC_ARTIST ? 300 : 200);
-
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
-
-            String primaryImageUrl = imageHelper.getValue().getLogoImageUrl(mBaseItem, 600);
-            if (primaryImageUrl == null) {
-                primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
-            }
-
             mDetailsOverviewRow.setSummary(SpoilerGuard.overview(requireContext(), item));
-            switch (item.getType()) {
-                case PERSON:
-                case MUSIC_ARTIST:
-                    break;
-                default:
 
-                    BaseItemPerson director = BaseItemExtensionsKt.getFirstPerson(item, PersonKind.DIRECTOR);
+            // The spoiler guard shows a picture of the series, which is a wide one
+            boolean guarded = SpoilerGuard.covers(item);
+            double aspect = guarded ? ImageHelper.ASPECT_RATIO_16_9 : imageHelper.getValue().getImageAspectRatio(item, false);
+            mDetailsOverviewRow.setImageAspect(aspect);
+            int width = Utils.convertDpToPixel(requireContext(), 190);
+            mDetailsOverviewRow.setImageDrawable(guarded
+                    ? imageHelper.getValue().getSpoilerFreeImageUrl(item, width, (int) (width / aspect))
+                    : imageHelper.getValue().getPrimaryImageUrl(item, false, width, (int) (width / aspect)));
 
-                    InfoItem firstRow;
-                    if (item.getType() == BaseItemKind.SERIES) {
-                        firstRow = new InfoItem(
-                                getString(R.string.lbl_seasons),
-                                String.format("%d", Utils.getSafeValue(item.getChildCount(), 0)));
-                    } else {
-                        firstRow = new InfoItem(
-                                getString(R.string.lbl_directed_by),
-                                director != null ? director.getName() : getString(R.string.lbl_bracket_unknown));
-                    }
-                    mDetailsOverviewRow.setInfoItem1(firstRow);
-
-                    if (item.getRunTimeTicks() != null && item.getRunTimeTicks() > 0) {
-                        mDetailsOverviewRow.setInfoItem2(new InfoItem(getString(R.string.lbl_runs), getRunTime()));
-                        ClockBehavior clockBehavior = userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior());
-                        if (clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_MENUS) {
-                            mDetailsOverviewRow.setInfoItem3(new InfoItem(getString(R.string.lbl_ends), getEndTime()));
-                        } else {
-                            mDetailsOverviewRow.setInfoItem3(new InfoItem());
-                        }
-                    } else {
-                        mDetailsOverviewRow.setInfoItem2(new InfoItem());
-                        mDetailsOverviewRow.setInfoItem3(new InfoItem());
-                    }
-
+            if (item.getType() != BaseItemKind.PERSON && item.getType() != BaseItemKind.MUSIC_ARTIST) {
+                mDetailsOverviewRow.setLogoUrl(imageHelper.getValue().getLogoImageUrl(item, 640));
+                mDetailsOverviewRow.setFacts(FullDetailsFragmentHelperKt.detailFacts(FullDetailsFragment.this, item));
+                mDetailsOverviewRow.setEnds(getEnds());
             }
-
-            mDetailsOverviewRow.setImageDrawable(primaryImageUrl);
 
             return mDetailsOverviewRow;
         }
@@ -489,7 +458,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
             updateInfo(detailsOverviewRow.getItem());
             addAdditionalRows(mRowsAdapter);
-
+            ItemExtras.loadRatings(FullDetailsFragment.this, detailsOverviewRow, mDorPresenter);
         }
     }
 
@@ -618,6 +587,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
                 ItemRowAdapter similarAdapter = new ItemRowAdapter(requireContext(), BrowsingUtils.createSimilarItemsRequest(mBaseItem.getId()), QueryType.SimilarSeries, new CardPresenter(), adapter);
                 addItemRow(adapter, similarAdapter, 4, getString(R.string.lbl_more_like_this));
+                addInfoRows(adapter);
                 break;
 
             case EPISODE:
@@ -633,15 +603,18 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                     addItemRow(adapter, nextAdapter, 5, getString(R.string.lbl_next_episode));
                 }
 
-                //Guest stars
-                if (mBaseItem.getPeople() != null && !mBaseItem.getPeople().isEmpty()) {
+                //Cast and guest stars
+                if (mBaseItem.getPeople() != null) {
+                    List<BaseItemPerson> cast = new ArrayList<>();
                     List<BaseItemPerson> guests = new ArrayList<>();
                     for (BaseItemPerson person : mBaseItem.getPeople()) {
-                        if (person.getType() == PersonKind.GUEST_STAR) guests.add(person);
+                        (person.getType() == PersonKind.GUEST_STAR ? guests : cast).add(person);
+                    }
+                    if (!cast.isEmpty()) {
+                        addItemRow(adapter, new ItemRowAdapter(cast, requireContext(), new CardPresenter(true, 130), adapter), 0, getString(R.string.lbl_cast_crew));
                     }
                     if (!guests.isEmpty()) {
-                        ItemRowAdapter castAdapter = new ItemRowAdapter(guests, requireContext(), new CardPresenter(true, 130), adapter);
-                        addItemRow(adapter, castAdapter, 0, getString(R.string.lbl_guest_stars));
+                        addItemRow(adapter, new ItemRowAdapter(guests, requireContext(), new CardPresenter(true, 130), adapter), 0, getString(R.string.lbl_guest_stars));
                     }
                 }
 
@@ -726,6 +699,15 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         return "";
     }
 
+    /** How long the title is and, when the clock is on, when it would end. */
+    private String getEnds() {
+        String runTime = getRunTime();
+        ClockBehavior clockBehavior = userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior());
+        boolean showClock = clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_MENUS;
+        if (runTime.isEmpty() || !showClock) return runTime;
+        return runTime + " · " + getString(R.string.lbl_playback_control_ends, getEndTime());
+    }
+
     void addItemToQueue() {
         BaseItemDto baseItem = mBaseItem;
         if (baseItem.getType() == BaseItemKind.AUDIO || baseItem.getType() == BaseItemKind.MUSIC_ALBUM || baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
@@ -747,7 +729,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         navigationRepository.getValue().navigate(Destinations.INSTANCE.itemDetails(mBaseItem.getSeriesId()));
     }
 
-    private void deleteItem() {
+    void deleteItem() {
         Timber.i("Showing item delete confirmation");
         new AlertDialog.Builder(requireContext())
                 .setTitle(getString(R.string.item_delete_confirm_title))
@@ -770,6 +752,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     TextUnderButton goToSeriesButton = null;
     TextUnderButton queueButton = null;
     TextUnderButton deleteButton = null;
+    TextUnderButton hideButton = null;
     TextUnderButton moreButton;
     TextUnderButton playButton = null;
     TextUnderButton trailerButton = null;
@@ -794,6 +777,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         });
 
         if (BaseItemExtensionsKt.canPlay(baseItem)) {
+            mResumeButton.setPrimary(true);
             mDetailsOverviewRow.addAction(mResumeButton);
             boolean isSeries = baseItem.getType() == BaseItemKind.SERIES;
             boolean isStarted = baseItem.getUserData().getPlayedPercentage() != null && baseItem.getUserData().getPlayedPercentage() > 0;
@@ -1070,12 +1054,13 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         }
 
         if (HiddenContentUi.canHide(mBaseItem)) {
-            mDetailsOverviewRow.addAction(TextUnderButton.create(requireContext(), R.drawable.ic_visibility_off, buttonSize, 0, getString(R.string.hidden_hide), new View.OnClickListener() {
+            hideButton = TextUnderButton.create(requireContext(), R.drawable.ic_visibility_off, buttonSize, 0, getString(R.string.hidden_hide), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     HiddenContentUi.hide(FullDetailsFragment.this, mBaseItem);
                 }
-            }));
+            });
+            mDetailsOverviewRow.addAction(hideButton);
         }
 
         //Now, create a more button to show if needed
@@ -1108,6 +1093,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         } else {
             playButton.requestFocus();
         }
+        // The answer about the next episode comes after the buttons were laid out
+        if (moreButton != null) showMoreButtonIfNeeded();
     }
 
     private void addVersionsMenu(View v) {
@@ -1140,25 +1127,29 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         menu.show();
     }
 
+    /** What fits beside the poster with the longest text in the wide button. */
+    private static final int MAX_BUTTONS = 6;
     int collapsedOptions = 0;
 
     void showMoreButtonIfNeeded() {
         int visibleOptions = mDetailsOverviewRow.getVisibleActions();
 
         List<TextUnderButton> actionsList = new ArrayList<>();
-        // added in order of priority (should match res/menu/menu_details_more.xml)
+        // added in order of priority
         if (queueButton != null) actionsList.add(queueButton);
-        if (trailerButton != null) actionsList.add(trailerButton);
-        if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
+        if (trailerButton != null) actionsList.add(trailerButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
+        if (shuffleButton != null) actionsList.add(shuffleButton);
+        if (hideButton != null) actionsList.add(hideButton);
+        if (deleteButton != null) actionsList.add(deleteButton);
 
         // reverse the list so the less important actions are hidden first
         Collections.reverse(actionsList);
 
         collapsedOptions = 0;
         for (TextUnderButton action : actionsList) {
-            if (visibleOptions - (ViewKt.isVisible(action) ? 1 : 0) + (!ViewKt.isVisible(moreButton) && collapsedOptions > 0 ? 1 : 0) < 5) {
+            if (visibleOptions - (ViewKt.isVisible(action) ? 1 : 0) + (!ViewKt.isVisible(moreButton) && collapsedOptions > 0 ? 1 : 0) < MAX_BUTTONS) {
                 if (!ViewKt.isVisible(action)) {
                     action.setVisibility(View.VISIBLE);
                     visibleOptions++;
@@ -1172,6 +1163,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             }
         }
         moreButton.setVisibility(collapsedOptions > 0 ? View.VISIBLE : View.GONE);
+
+        // One button stands out: going on where the viewer was, or else starting
+        if (playButton != null) playButton.setPrimary(!ViewKt.isVisible(mResumeButton));
     }
 
     RecordPopup mRecordPopup;

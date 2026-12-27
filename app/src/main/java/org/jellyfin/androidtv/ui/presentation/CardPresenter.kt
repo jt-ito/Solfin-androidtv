@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -137,6 +138,7 @@ private data class BaseRowItemDisplayConfig(
 	val aspectRatio: Float,
 	val overrideShowInfo: Boolean? = null,
 	val scaleType: ImageView.ScaleType? = null,
+	val round: Boolean = false,
 )
 
 private fun BaseRowItem.getDisplayConfig(imageType: ImageType, uniformAspect: Boolean): BaseRowItemDisplayConfig = when (baseRowType) {
@@ -260,7 +262,8 @@ private fun BaseRowItem.getDisplayConfig(imageType: ImageType, uniformAspect: Bo
 	)
 
 	BaseRowType.Person -> BaseRowItemDisplayConfig(
-		aspectRatio = ImageHelper.ASPECT_RATIO_7_9.toFloat(),
+		aspectRatio = 1f,
+		round = true,
 		image = getImage(imageType),
 		iconRes = R.drawable.ic_user,
 	)
@@ -315,6 +318,7 @@ internal fun CardViewHolderContent(
 	val card = @Composable {
 		ItemCard(
 			focused = highlight && focused,
+			shape = if (displayConfig.round) CircleShape else JellyfinTheme.shapes.medium,
 			image = {
 				if (image != null) {
 					val api = koinInject<ApiClient>()
