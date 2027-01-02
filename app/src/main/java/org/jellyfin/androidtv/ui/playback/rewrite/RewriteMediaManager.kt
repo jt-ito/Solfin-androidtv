@@ -195,7 +195,7 @@ class RewriteMediaManager(
 	override fun hasPrevAudioItem(): Boolean = syncPlay.hasPrevious() ?: (playbackManager.queue.entryIndex.value > 0)
 
 	override fun nextAudioItem(): Int {
-		if (syncPlay.interceptNext()) return playbackManager.queue.entryIndex.value
+		if (syncPlay.interceptNext(false)) return playbackManager.queue.entryIndex.value
 		runBlocking { playbackManager.queue.next() }
 		notifyListeners { onQueueStatusChanged(hasAudioQueueItems()) }
 

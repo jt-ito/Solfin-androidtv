@@ -1025,7 +1025,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void next() {
         Timber.d("Next called.");
-        if (syncPlay.getValue().interceptNext()) return;
+        if (syncPlay.getValue().interceptNext(false)) return;
         if (mCurrentIndex < mItems.size() - 1) {
             stop();
             resetPlayerErrors();
@@ -1366,7 +1366,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     private void itemComplete() {
         // In a watch party the group moves on to the next item together
-        if (syncPlay.getValue().interceptNext()) return;
+        if (syncPlay.getValue().interceptNext(true)) return;
 
         interactionTracker.onEpisodeWatched();
         stop();

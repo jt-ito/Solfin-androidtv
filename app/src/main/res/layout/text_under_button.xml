@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="#110E1A"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone"

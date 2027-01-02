@@ -65,6 +65,8 @@ import org.jellyfin.androidtv.ui.navigation.Destinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.playback.overlay.LeanbackOverlayFragment;
 import org.jellyfin.androidtv.ui.playback.overlay.PauseScreen;
+import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayManager;
+import org.koin.java.KoinJavaComponent;
 import org.jellyfin.androidtv.ui.shared.MaintenanceReminder;
 import org.jellyfin.androidtv.ui.presentation.CardPresenter;
 import org.jellyfin.androidtv.ui.presentation.ChannelCardPresenter;
@@ -857,6 +859,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         // if it doesn't, playback has already been stopped elsewhere, and the references to this have been replaced
         if (playbackControllerContainer.getValue().getPlaybackController() != null && playbackControllerContainer.getValue().getPlaybackController().getFragment() == this) {
             Timber.i("this fragment belongs to the current session, ending it");
+            KoinJavaComponent.<SyncPlayManager>get(SyncPlayManager.class).onPlayerClosed();
             playbackControllerContainer.getValue().getPlaybackController().endPlayback();
         }
 

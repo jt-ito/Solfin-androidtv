@@ -55,8 +55,9 @@ private val jellyfinColors = ColorSchemeValues(
 	scrim = Tokens.Color.colorBlack.copy(alpha = 0.67f),
 )
 
-// The colors of the Nebula theme of the web client: near black, a violet accent and a cyan one
-private val nebulaViolet = Color(0xFF8B5CF6)
+// The colors of the Nebula theme of the web client: near black with a pastel periwinkle lavender accent
+private val nebulaViolet = Color(0xFFB4A5F8)
+private val nebulaOnAccent = Color(0xFF110E1A)
 private val nebulaText = Color(0xFFECECF1)
 private val nebulaMuted = Color(0xFF8B8B96)
 
@@ -65,7 +66,7 @@ private val nebulaColors = ColorSchemeValues(
 	onBackground = nebulaText,
 	button = Color(0xCC141418),
 	onButton = nebulaText,
-	buttonFocused = Color(0xF2282040),
+	buttonFocused = Color(0xF2252236),
 	buttonFocusedOutline = nebulaViolet,
 	focusRing = nebulaViolet,
 	onButtonFocused = Color.White,
@@ -84,7 +85,7 @@ private val nebulaColors = ColorSchemeValues(
 	recording = Tokens.Color.colorRed300,
 	onRecording = Tokens.Color.colorRed25,
 	badge = nebulaViolet,
-	onBadge = Color.White,
+	onBadge = nebulaOnAccent,
 	listHeader = nebulaText,
 	listOverline = nebulaMuted,
 	listHeadline = nebulaText,

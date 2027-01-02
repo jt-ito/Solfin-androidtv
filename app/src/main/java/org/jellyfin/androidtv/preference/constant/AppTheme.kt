@@ -7,7 +7,7 @@ enum class AppTheme(
 	override val nameRes: Int,
 ) : PreferenceEnum {
 	/**
-	 * Near black with a violet and cyan accent, after the Nebula theme of the web client
+	 * Near black with a pastel periwinkle lavender accent, after the Nebula theme of the web client
 	 */
 	NEBULA(R.string.pref_theme_nebula),
 

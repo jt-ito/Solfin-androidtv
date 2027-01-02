@@ -95,10 +95,10 @@
 
     <style name="Theme.Jellyfin.Alert" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">@drawable/popup_menu_back</item>
-        <item name="colorAccent">#22D3EE</item>
-        <item name="android:colorAccent">#22D3EE</item>
-        <item name="android:colorControlHighlight">#668B5CF6</item>
-        <item name="colorControlHighlight">#668B5CF6</item>
+        <item name="colorAccent">#B4A5F8</item>
+        <item name="android:colorAccent">#B4A5F8</item>
+        <item name="android:colorControlHighlight">#66B4A5F8</item>
+        <item name="colorControlHighlight">#66B4A5F8</item>
     </style>
 
     <style name="Theme.Jellyfin.Dialog" parent="Theme.AppCompat.Dialog">

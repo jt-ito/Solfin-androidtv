@@ -14,8 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
+import org.jellyfin.androidtv.data.repository.ToridameRepository
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.MediaManager
@@ -34,6 +36,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BufferRequestDto
 import org.jellyfin.sdk.model.api.GroupInfoDto
 import org.jellyfin.sdk.model.api.GroupUpdate
+import org.jellyfin.sdk.model.api.IgnoreWaitRequestDto
 import org.jellyfin.sdk.model.api.JoinGroupRequestDto
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.NewGroupRequestDto
@@ -85,6 +88,7 @@ class SyncPlayManager(
 	private val userRepository by inject<UserRepository>()
 	private val mediaManager by inject<MediaManager>()
 	private val playbackManager by inject<PlaybackManager>()
+	private val toridame by inject<ToridameRepository>()
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val main = Handler(Looper.getMainLooper())
@@ -97,12 +101,19 @@ class SyncPlayManager(
 	/** The group this device is in, or null. */
 	val group: StateFlow<GroupInfoDto?> = _group
 
+	private val _groupSettings = MutableStateFlow<ToridameRepository.SyncPlayGroupSettings?>(null)
+	val groupSettings: StateFlow<ToridameRepository.SyncPlayGroupSettings?> = _groupSettings
+
 	// Clock: server time minus local time, from the exchange with the least delay of the last few
 	private class Sample(val offset: Double, val delay: Double)
 
 	private val samples = ArrayDeque<Sample>()
 	private var offsetMs = 0.0
 	private var timeJob: Job? = null
+
+	// Set when the player was closed here while the party goes on, so the others don't wait for this device
+	private val _away = MutableStateFlow(false)
+	val away: StateFlow<Boolean> = _away
 
 	// Queue
 	private var playlist: List<SyncPlayQueueItem> = emptyList()
@@ -201,11 +212,10 @@ class SyncPlayManager(
 
 	// ---- Joining and leaving
 
-	suspend fun listGroups(): List<GroupInfoDto> =
-		runCatching { api.syncPlayApi.syncPlayGetGroups().content }.getOrDefault(emptyList())
+	fun defaultGroupName(): String = userName?.let { "$it's group" } ?: "Watch party"
 
 	fun create() {
-		val name = userRepository.currentUser.value?.name?.let { "$it's group" } ?: "Watch party"
+		val name = defaultGroupName()
 		scope.launch {
 			runCatching { api.syncPlayApi.syncPlayCreateGroup(NewGroupRequestDto(name)) }
 				.onFailure { Timber.w(it, "SyncPlay: could not create a group") }
@@ -219,6 +229,30 @@ class SyncPlayManager(
 		}
 	}
 
+	/** Called when the video player is closed on this device. */
+	fun onPlayerClosed() {
+		// A stop by the whole group is not this device stepping out
+		if (_group.value == null || loading || audioMode || lastCommand?.command == SendCommandType.STOP) return
+		setAway(true)
+	}
+
+	/** Comes back to what the party is playing: joining again makes the server send its queue. */
+	fun resume() {
+		val group = _group.value ?: return
+		setAway(false)
+		lastQueueUpdate = 0
+		join(group.groupId)
+	}
+
+	private fun setAway(away: Boolean) {
+		if (_away.value == away) return
+		_away.value = away
+		scope.launch {
+			runCatching { api.syncPlayApi.syncPlaySetIgnoreWait(IgnoreWaitRequestDto(away)) }
+				.onFailure { Timber.w(it, "SyncPlay: could not tell the group") }
+		}
+	}
+
 	fun leave() {
 		scope.launch {
 			runCatching { api.syncPlayApi.syncPlayLeaveGroup() }
@@ -229,10 +263,24 @@ class SyncPlayManager(
 
 	/** Called with every raw socket message about a watch party, see [SyncPlaySocketConnectionFactory]. */
 	fun onSocketMessage(text: String) {
+		if (text.contains("\"GroupUpdate\"")) {
+			_group.value?.groupId?.let { refreshGroupSettings(it) }
+		}
 		when (val message = ApiSerializer.decodeSocketMessage(text)) {
 			is SyncPlayGroupUpdateMessage -> onGroupUpdate(message.data)
 			is SyncPlayCommandMessage -> message.data?.let(::onCommand)
 			else -> Unit
+		}
+	}
+
+	private fun refreshGroupSettings(groupId: UUID) {
+		scope.launch {
+			val settings = toridame.getSyncPlayGroup(groupId)
+			withContext(Dispatchers.Main) {
+				if (_group.value?.groupId == groupId && settings != null) {
+					_groupSettings.value = settings
+				}
+			}
 		}
 	}
 
@@ -272,12 +320,14 @@ class SyncPlayManager(
 			toast("Joined ${info.groupName}")
 		}
 		_group.value = info
+		refreshGroupSettings(info.groupId)
 	}
 
 	private fun leaveLocal() {
 		SyncPlayReactions.clear()
 		if (_group.value == null) return
 		_group.value = null
+		_groupSettings.value = null
 		timeJob?.cancel()
 		syncLoop?.let(main::removeCallbacks)
 		syncLoop = null
@@ -290,6 +340,7 @@ class SyncPlayManager(
 		cancelScheduled()
 		bufferingTimer?.let(main::removeCallbacks)
 		bufferingReported = false
+		_away.value = false
 		playlist = emptyList()
 		playingIndex = -1
 		lastQueueUpdate = 0
@@ -409,6 +460,7 @@ class SyncPlayManager(
 		val entry = currentEntry() ?: return
 		val token = ++loadToken
 		loading = true
+		setAway(false)
 		queuedCommand = null
 		lastCommand = null
 		cancelScheduled()
@@ -468,7 +520,7 @@ class SyncPlayManager(
 				loaded -> {
 					remote {
 						player.pause()
-						if (audioMode && abs(player.position - startMs) > SEEK_THRESHOLD) player.seek(startMs)
+						if (audioMode && abs(player.position - startMs) > PAUSE_SEEK_THRESHOLD) player.seek(startMs)
 					}
 					loading = false
 					sendReady(player, false, startMs)
@@ -517,20 +569,42 @@ class SyncPlayManager(
 		when (command.command) {
 			SendCommandType.UNPAUSE -> {
 				val player = controller() ?: return
-				// Get to the start point while there is still time, when the player is off by a noticeable amount
-				if (toLocal(at) > System.currentTimeMillis() && abs(player.position - position) > SEEK_THRESHOLD) {
-					remote { player.seek(position) }
-				}
-
-				schedule(at) {
-					val current = controller() ?: return@schedule
-					val target = position + (serverNow() - at).coerceAtLeast(0)
-					remote {
-						current.play()
-						// Late for the start: jump to where the group is now
-						if (serverNow() > at + SEEK_THRESHOLD) current.seek(target)
+				val wait = toLocal(at) - System.currentTimeMillis()
+				val offsetMs = player.position - position
+				when {
+					wait > 0 && wait + offsetMs >= 0 && offsetMs <= 1000L -> {
+						// Zero-seek phase-shifted start absorbs small position differences cleanly
+						schedule(at + offsetMs) {
+							val current = controller() ?: return@schedule
+							remote { current.play() }
+							syncAfter = System.currentTimeMillis() + UNPAUSE_SETTLE_TIME
+						}
 					}
-					syncAfter = System.currentTimeMillis() + SETTLE_TIME
+
+					wait > 0 && wait + offsetMs < 0 && -(wait + offsetMs) <= SEEK_THRESHOLD -> {
+						// Slightly behind: start immediately without seeking so wait time is absorbed for free
+						cancelScheduled()
+						remote { player.play() }
+						syncAfter = System.currentTimeMillis() + UNPAUSE_SETTLE_TIME
+					}
+
+					else -> {
+						// Get to the start point while there is still time, when the player is off by a noticeable amount
+						if (wait > 0 && abs(offsetMs) > PAUSE_SEEK_THRESHOLD) {
+							remote { player.seek(position) }
+						}
+
+						schedule(at) {
+							val current = controller() ?: return@schedule
+							val target = position + (serverNow() - at).coerceAtLeast(0)
+							remote {
+								current.play()
+								// Late for the start: jump to where the group is now
+								if (serverNow() > at + PAUSE_SEEK_THRESHOLD) current.seek(target)
+							}
+							syncAfter = System.currentTimeMillis() + UNPAUSE_SETTLE_TIME
+						}
+					}
 				}
 			}
 
@@ -538,7 +612,7 @@ class SyncPlayManager(
 				val current = controller() ?: return@schedule
 				remote {
 					if (!current.paused) current.pause()
-					if (abs(current.position - position) > SEEK_THRESHOLD) current.seek(position)
+					if (abs(current.position - position) > PAUSE_SEEK_THRESHOLD) current.seek(position)
 				}
 				resetSpeed(current)
 			}
@@ -602,12 +676,18 @@ class SyncPlayManager(
 
 	private fun correctDrift() {
 		val command = lastCommand ?: return
+		// Music stopped by hand empties the player's queue: this device steps out, the others carry on
+		if (audioMode && !loading && command.command != SendCommandType.STOP && playbackManager.queue.estimatedSize == 0) {
+			lastCommand = null
+			setAway(true)
+			return
+		}
 		// A song that ended: the group goes to the next one (every device asks, the server takes the first)
 		if (audioMode && command.command == SendCommandType.UNPAUSE && !loading && System.currentTimeMillis() > syncAfter &&
 			playbackManager.state.playState.value == PlayState.STOPPED
 		) {
 			lastCommand = null
-			interceptNext()
+			interceptNext(ended = true)
 			return
 		}
 		if (command.command != SendCommandType.UNPAUSE || loading || bufferingReported) return
@@ -624,7 +704,7 @@ class SyncPlayManager(
 
 			// A small difference is closed by playing a little faster or slower
 			abs(diff) < SEEK_THRESHOLD -> remote {
-				player.setSpeed((1f + diff / 2000f).coerceIn(0.9f, 1.1f))
+				player.setSpeed((1f + diff / 1000f).coerceIn(0.85f, 1.2f))
 			}
 
 			// A big one by jumping
@@ -654,6 +734,7 @@ class SyncPlayManager(
 				// A short stall is not worth stopping the others for
 				val timer = Runnable {
 					val player = controller() ?: return@Runnable
+					if (player.paused) return@Runnable
 					val entry = currentEntry() ?: return@Runnable
 					bufferingReported = true
 					scope.launch {
@@ -665,7 +746,7 @@ class SyncPlayManager(
 					}
 				}
 				bufferingTimer = timer
-				main.postDelayed(timer, BUFFERING_DELAY)
+				main.postDelayed(timer, maxOf(BUFFERING_DELAY, syncAfter - System.currentTimeMillis()))
 			} else if (bufferingReported) {
 				bufferingReported = false
 				controller()?.let { sendReady(it, !it.paused) }
@@ -692,6 +773,27 @@ class SyncPlayManager(
 
 	private fun following() = _group.value != null && !applyingRemote && !loading && currentEntry() != null
 
+	fun isHost(): Boolean {
+		val hostId = _groupSettings.value?.hostUserId ?: return false
+		val userId = userRepository.currentUser.value?.id ?: return false
+		return hostId == userId
+	}
+
+	fun canControlPlayback(): Boolean {
+		val settings = _groupSettings.value ?: return true
+		return settings.allowAllPlaybackControl || isHost()
+	}
+
+	fun canEditQueue(): Boolean {
+		val settings = _groupSettings.value ?: return true
+		return settings.allowAllQueueControl || isHost()
+	}
+
+	fun canSendReaction(): Boolean {
+		val settings = _groupSettings.value ?: return true
+		return settings.allowAllReactions || isHost()
+	}
+
 	/** Whether the group's queue has a song after / before the current one, or null when not in a watch party. */
 	// Asked while the song is still loading too, which is when the screen decides which buttons to enable
 	fun hasNext(): Boolean? = if (_group.value != null && currentEntry() != null) playingIndex < playlist.lastIndex else null
@@ -701,24 +803,41 @@ class SyncPlayManager(
 	/** @return true when the request went to the group and the player should leave it be. */
 	fun interceptPause(): Boolean {
 		if (!following()) return false
+		if (!canControlPlayback()) {
+			main.post { toast(context.getString(R.string.syncplay_playback_restricted)) }
+			return true
+		}
 		scope.launch { runCatching { api.syncPlayApi.syncPlayPause() } }
 		return true
 	}
 
 	fun interceptUnpause(): Boolean {
 		if (!following()) return false
+		if (!canControlPlayback()) {
+			main.post { toast(context.getString(R.string.syncplay_playback_restricted)) }
+			return true
+		}
 		scope.launch { runCatching { api.syncPlayApi.syncPlayUnpause() } }
 		return true
 	}
 
 	fun interceptSeek(positionMs: Long): Boolean {
 		if (!following()) return false
+		if (!canControlPlayback()) {
+			main.post { toast(context.getString(R.string.syncplay_playback_restricted)) }
+			return true
+		}
 		scope.launch { runCatching { api.syncPlayApi.syncPlaySeek(SeekRequestDto(positionMs * TICKS_PER_MS)) } }
 		return true
 	}
 
-	fun interceptNext(): Boolean {
+	/** @param ended the item finished by itself, which the server lets anyone move on from. */
+	fun interceptNext(ended: Boolean): Boolean {
 		if (!following()) return false
+		if (!ended && !canEditQueue()) {
+			main.post { toast(context.getString(R.string.syncplay_queue_restricted)) }
+			return true
+		}
 		val id = currentEntry()?.playlistItemId ?: return false
 		scope.launch { runCatching { api.syncPlayApi.syncPlayNextItem(NextItemRequestDto(id)) } }
 		return true
@@ -726,6 +845,10 @@ class SyncPlayManager(
 
 	fun interceptPrevious(): Boolean {
 		if (!following()) return false
+		if (!canEditQueue()) {
+			main.post { toast(context.getString(R.string.syncplay_queue_restricted)) }
+			return true
+		}
 		val id = currentEntry()?.playlistItemId ?: return false
 		scope.launch { runCatching { api.syncPlayApi.syncPlayPreviousItem(PreviousItemRequestDto(id)) } }
 		return true
@@ -734,6 +857,10 @@ class SyncPlayManager(
 	/** A request to play something: the group plays it, not only this device. */
 	fun interceptLaunch(items: List<BaseItemDto>, index: Int, positionMs: Int?): Boolean {
 		if (_group.value == null || applyingRemote) return false
+		if (!canEditQueue()) {
+			main.post { toast(context.getString(R.string.syncplay_queue_restricted)) }
+			return true
+		}
 		scope.launch {
 			runCatching {
 				api.syncPlayApi.syncPlaySetNewQueue(
@@ -747,13 +874,15 @@ class SyncPlayManager(
 	private companion object {
 		const val TICKS_PER_MS = 10_000L
 
-		// From this far off the player jumps, closer than that it speeds up or slows down
-		const val SEEK_THRESHOLD = 500L
-		const val SPEED_MIN = 80L
+		// Keep paused/start alignment tight, but close larger drift during playback smoothly by speed
+		const val PAUSE_SEEK_THRESHOLD = 300L
+		const val SEEK_THRESHOLD = 3000L
+		const val SPEED_MIN = 100L
 
 		// Time to leave the player alone after it started or jumped, before looking at its drift
+		const val UNPAUSE_SETTLE_TIME = 1000L
 		const val SETTLE_TIME = 3000L
-		const val BUFFERING_DELAY = 1000L
+		const val BUFFERING_DELAY = 2000L
 		const val LOAD_TIMEOUT = 30_000L
 	}
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="0dp"
     android:layout_height="58dp"
@@ -11,13 +12,14 @@
     android:paddingStart="10dp"
     android:paddingEnd="10dp">
 
-    <ImageView
+    <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/icon"
         android:layout_width="30dp"
         android:layout_height="30dp"
         android:background="@drawable/track_card_icon"
         android:importantForAccessibility="no"
-        android:padding="6dp" />
+        android:padding="6dp"
+        app:tint="@color/theme_nebula_lavender" />
 
     <LinearLayout
         android:layout_width="0dp"

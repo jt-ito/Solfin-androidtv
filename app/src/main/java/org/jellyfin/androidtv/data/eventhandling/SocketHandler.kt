@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.data.eventhandling
 
 import android.content.Context
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.syncplay.SyncPlayReactions
 import android.media.AudioManager
 import android.widget.Toast
@@ -45,6 +46,8 @@ import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 import java.time.Instant
 import java.util.UUID
+
+private const val INACTIVE_KICK_HEADER = "__SOLFIN_INACTIVE_KICK__"
 
 class SocketHandler(
 	private val context: Context,
@@ -166,6 +169,9 @@ class SocketHandler(
 					withContext(Dispatchers.Main) {
 						SyncPlayReactions.receive(name, emoji, own = name == syncPlayManager.userName)
 					}
+				} else if (header == INACTIVE_KICK_HEADER) {
+					// The server stopped a long pause; its header is a code for the web client, not words to show
+					onDisplayMessage(null, context.getString(R.string.playback_stopped_inactive, text.orEmpty()))
 				} else {
 					onDisplayMessage(header, text ?: string)
 				}

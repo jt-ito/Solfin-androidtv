@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The background of the Nebula theme: near black with a violet glow at the top left and a cyan one at the top right -->
+<!-- The background of the Nebula theme: near black with a violet glow at the top left and a subtle deeper violet one at the top right -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="960dp"
@@ -17,10 +17,10 @@
                 android:gradientRadius="1300"
                 android:type="radial">
                 <item
-                    android:color="#268B5CF6"
+                    android:color="#22B4A5F8"
                     android:offset="0" />
                 <item
-                    android:color="#008B5CF6"
+                    android:color="#00B4A5F8"
                     android:offset="1" />
             </gradient>
         </aapt:attr>
@@ -33,10 +33,10 @@
                 android:gradientRadius="1100"
                 android:type="radial">
                 <item
-                    android:color="#1A22D3EE"
+                    android:color="#149482E8"
                     android:offset="0" />
                 <item
-                    android:color="#0022D3EE"
+                    android:color="#009482E8"
                     android:offset="1" />
             </gradient>
         </aapt:attr>

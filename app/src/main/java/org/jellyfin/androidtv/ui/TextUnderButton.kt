@@ -39,7 +39,8 @@ class TextUnderButton @JvmOverloads constructor(
 			binding.button.setPaddingRelative(if (value) 18.dp(context) else 0, 0, if (value) 24.dp(context) else 0, 0)
 			binding.insideLabel.isVisible = value
 			binding.imageButton.supportImageTintList =
-				if (value) ColorStateList.valueOf(Color.WHITE) else AppCompatResources.getColorStateList(context, R.drawable.button_icon_tint)
+				if (value) ColorStateList.valueOf(0xFF110E1A.toInt()) else AppCompatResources.getColorStateList(context, R.drawable.button_icon_tint)
+			if (value) binding.insideLabel.setTextColor(0xFF110E1A.toInt())
 			showLabel()
 		}
 

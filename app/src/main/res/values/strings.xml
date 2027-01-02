@@ -891,4 +891,24 @@
     <string name="syncplay_unmute_all">Unmute all reactions</string>
     <string name="syncplay_mute">Mute %1$s</string>
     <string name="syncplay_unmute">Unmute %1$s</string>
+    <string name="syncplay_pin_label">Join PIN</string>
+    <string name="syncplay_pin_wrong">Incorrect PIN</string>
+    <string name="syncplay_pin_required">Enter a PIN first</string>
+    <string name="syncplay_join">Join</string>
+    <string name="syncplay_back">Back</string>
+    <string name="syncplay_pin_locked">Too many wrong PINs. Try again in 5 minutes.</string>
+    <string name="syncplay_start_private">Start a private watch party</string>
+    <string name="syncplay_resume">Resume watching</string>
+    <string name="syncplay_playback_restricted">Only the host can control playback</string>
+    <string name="syncplay_queue_restricted">Only the host can change the queue</string>
+    <string name="syncplay_reactions_restricted">Only the host can send reactions</string>
+    <string name="syncplay_setting_private">Private (PIN): %1$s</string>
+    <string name="syncplay_setting_playback">Play/pause/seek: %1$s</string>
+    <string name="syncplay_setting_queue">Change queue: %1$s</string>
+    <string name="syncplay_setting_reactions">Reactions: %1$s</string>
+    <string name="syncplay_everyone">Everyone</string>
+    <string name="syncplay_host_only">Host only</string>
+    <string name="syncplay_on">On</string>
+    <string name="syncplay_off">Off</string>
+    <string name="playback_stopped_inactive">Playback was stopped after being paused for %1$s</string>
 </resources>

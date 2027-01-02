@@ -53,7 +53,7 @@ fun showPlayerMenu(
 			val tick = if (position == checked) ContextCompat.getDrawable(context, R.drawable.ic_check_lucide) else null
 			tick?.setBounds(0, 0, dp(16), dp(16))
 			row.setCompoundDrawablesRelative(null, null, tick, null)
-			row.background = if (position == checked) rounded(0x338B5CF6, 10) else null
+			row.background = if (position == checked) rounded(0x33B4A5F8, 10) else null
 			return row
 		}
 	}
@@ -81,7 +81,7 @@ fun showPlayerMenu(
 		setOnDismissListener { onDismiss() }
 		show()
 		listView?.apply {
-			selector = StateListDrawable().apply { addState(intArrayOf(), rounded(0x668B5CF6, 10)) }
+			selector = StateListDrawable().apply { addState(intArrayOf(), rounded(0x55B4A5F8, 10)) }
 			isVerticalScrollBarEnabled = false
 			setSelection(checked.coerceAtLeast(0))
 		}

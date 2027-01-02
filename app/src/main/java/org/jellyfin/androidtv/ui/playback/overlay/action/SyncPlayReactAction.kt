@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.playback.overlay.action
 import android.content.Context
 import android.view.View
 import android.widget.PopupWindow
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
@@ -38,6 +39,10 @@ class SyncPlayReactAction(
 	) {
 		val fragment = videoPlayerAdapter.leanbackOverlayFragment
 		val manager by fragment.inject<SyncPlayManager>()
+		if (!manager.canSendReaction()) {
+			Toast.makeText(context, R.string.syncplay_reactions_restricted, Toast.LENGTH_SHORT).show()
+			return
+		}
 		val repository by fragment.inject<ToridameRepository>()
 		val users by fragment.inject<UserRepository>()
 
@@ -58,7 +63,7 @@ class SyncPlayReactAction(
 				label = emoji + tone,
 				onHold = { button ->
 					val tones = SyncPlayReactions.TONES.map { other -> ReactionMenuItem(emoji + other) { send(emoji + other) } }
-					tonePopup = showReactionMenu(context, button, tones, window = view)
+					tonePopup = showReactionMenu(context, button, tones, window = view, onIdleTimeout = ::dismissPopup)
 				},
 			) { send(emoji + tone) }
 		}
@@ -74,7 +79,7 @@ class SyncPlayReactAction(
 						handleClickAction(playbackController, videoPlayerAdapter, context, view)
 					}
 				}
-				tonePopup = showReactionMenu(context, button, tones, window = view)
+				tonePopup = showReactionMenu(context, button, tones, window = view, onIdleTimeout = ::dismissPopup)
 			})
 			add(ReactionMenuItem(context.getString(if (SyncPlayReactions.mutedAll) R.string.syncplay_unmute_all else R.string.syncplay_mute_all)) {
 				SyncPlayReactions.mutedAll = !SyncPlayReactions.mutedAll

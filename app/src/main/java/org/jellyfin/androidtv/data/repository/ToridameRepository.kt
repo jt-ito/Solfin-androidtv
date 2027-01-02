@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -153,13 +154,13 @@ class ToridameRepository(
 		val json = JSONObject(getJson("Activity/Recent") ?: return null)
 		val array = json.optJSONArray("Entries") ?: JSONArray()
 		val entries = (0 until array.length()).map { array.getJSONObject(it) }.mapNotNull { entry ->
-			val itemId = runCatching { UUID.fromString(entry.optString("ItemId")) }.getOrNull() ?: return@mapNotNull null
+			val itemId = entry.optString("ItemId").toUUIDOrNull() ?: return@mapNotNull null
 			ActivityEntry(
 				userName = entry.optString("UserName"),
 				itemId = itemId,
 				itemName = entry.optString("ItemName"),
 				itemType = entry.optString("ItemType"),
-				seriesId = runCatching { UUID.fromString(entry.optString("SeriesId")) }.getOrNull(),
+				seriesId = entry.optString("SeriesId").toUUIDOrNull(),
 				seriesName = entry.optString("SeriesName").takeIf { it.isNotBlank() && it != "null" },
 				seasonNumber = if (entry.isNull("SeasonNumber")) null else entry.optInt("SeasonNumber"),
 				episodeNumber = if (entry.isNull("EpisodeNumber")) null else entry.optInt("EpisodeNumber"),
@@ -195,7 +196,7 @@ class ToridameRepository(
 
 		val array = JSONArray(response.body.ifBlank { "[]" })
 		return PinResult.OK to (0 until array.length()).map { array.getJSONObject(it) }.mapNotNull {
-			val id = runCatching { UUID.fromString(it.optString("ItemId")) }.getOrNull() ?: return@mapNotNull null
+			val id = it.optString("ItemId").toUUIDOrNull() ?: return@mapNotNull null
 			HiddenEntry(
 				itemId = id,
 				name = it.optString("Name"),
@@ -237,7 +238,7 @@ class ToridameRepository(
 
 		val array = JSONArray(response.body.ifBlank { "[]" })
 		return PinResult.OK to (0 until array.length()).map { array.getJSONObject(it) }.mapNotNull {
-			val id = runCatching { UUID.fromString(it.optString("Id")) }.getOrNull() ?: return@mapNotNull null
+			val id = it.optString("Id").toUUIDOrNull() ?: return@mapNotNull null
 			PrivateLibrary(id, it.optString("Name"))
 		}
 	}
@@ -258,6 +259,80 @@ class ToridameRepository(
 	private fun JSONObject.optDoubleOrNull(name: String) = if (isNull(name) || !has(name)) null else optDouble(name)
 
 	/** The answer text, or null when the server had nothing (no content) or refused. */
+	data class SyncPlayGroupSettings(
+		val groupId: UUID,
+		val groupName: String,
+		val participants: List<String>,
+		val hostUserId: UUID?,
+		val isPrivate: Boolean,
+		val allowAllPlaybackControl: Boolean,
+		val allowAllQueueControl: Boolean,
+		val allowAllReactions: Boolean,
+	)
+
+	suspend fun listSyncPlayGroups(): List<SyncPlayGroupSettings> {
+		val text = getJson("SyncPlay/List") ?: return emptyList()
+		return runCatching {
+			val array = JSONArray(text)
+			(0 until array.length()).mapNotNull { parseSyncPlayGroup(array.optJSONObject(it)) }
+		}.getOrDefault(emptyList())
+	}
+
+	suspend fun getSyncPlayGroup(groupId: UUID): SyncPlayGroupSettings? {
+		val text = getJson("SyncPlay/$groupId") ?: return null
+		return runCatching { parseSyncPlayGroup(JSONObject(text)) }.getOrNull()
+	}
+
+	/** @return the HTTP status: 429 means too many wrong PINs for now. */
+	suspend fun joinSyncPlayGroup(groupId: UUID, pin: String? = null): Int {
+		val body = JSONObject().put("GroupId", groupId.toString())
+		if (!pin.isNullOrEmpty()) body.put("Pin", pin)
+		return send("POST", "SyncPlay/Join", body.toString()).code
+	}
+
+	suspend fun createPrivateSyncPlayGroup(name: String, pin: String): Boolean {
+		val body = JSONObject().put("GroupName", name).put("IsPrivate", true).put("Pin", pin)
+		return send("POST", "SyncPlay/New", body.toString()).code in OK_RANGE
+	}
+
+	suspend fun updateSyncPlayGroupSettings(
+		isPrivate: Boolean? = null,
+		pin: String? = null,
+		allowAllPlaybackControl: Boolean? = null,
+		allowAllQueueControl: Boolean? = null,
+		allowAllReactions: Boolean? = null,
+	): Boolean {
+		val body = JSONObject()
+		if (isPrivate != null) body.put("IsPrivate", isPrivate)
+		if (!pin.isNullOrEmpty()) body.put("Pin", pin)
+		if (allowAllPlaybackControl != null) body.put("AllowAllPlaybackControl", allowAllPlaybackControl)
+		if (allowAllQueueControl != null) body.put("AllowAllQueueControl", allowAllQueueControl)
+		if (allowAllReactions != null) body.put("AllowAllReactions", allowAllReactions)
+		return send("POST", "SyncPlay/GroupSettings", body.toString()).code in OK_RANGE
+	}
+
+	private fun parseSyncPlayGroup(json: JSONObject?): SyncPlayGroupSettings? {
+		json ?: return null
+		val id = json.optString("GroupId").toUUIDOrNull() ?: return null
+		val participantsArray = json.optJSONArray("Participants")
+		val participants = if (participantsArray != null) {
+			(0 until participantsArray.length()).mapNotNull { participantsArray.optString(it).takeIf { s -> s.isNotEmpty() } }
+		} else emptyList()
+		val hostId = json.optString("HostUserId").takeIf { it.isNotEmpty() }?.let {
+			it.toUUIDOrNull()?.takeIf { uuid -> uuid != UUID(0, 0) }
+		}
+		return SyncPlayGroupSettings(
+			groupId = id,
+			groupName = json.optString("GroupName"),
+			participants = participants,
+			hostUserId = hostId,
+			isPrivate = json.optBoolean("IsPrivate", false),
+			allowAllPlaybackControl = json.optBoolean("AllowAllPlaybackControl", true),
+			allowAllQueueControl = json.optBoolean("AllowAllQueueControl", true),
+			allowAllReactions = json.optBoolean("AllowAllReactions", true),
+		)
+	}
+
 	/** Shows an emoji to everyone in the watch party. */
 	suspend fun react(emoji: String) {
 		runCatching { send("POST", "SyncPlay/Reaction", JSONObject().put("Emoji", emoji).toString()) }

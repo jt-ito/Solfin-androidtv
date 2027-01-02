@@ -4,7 +4,11 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -16,6 +20,7 @@ import kotlin.math.min
 class ReactionMenuItem(val label: String, val onHold: ((View) -> Unit)? = null, val onClick: (View) -> Unit)
 
 private const val COLUMNS = 8
+private const val IDLE_TIMEOUT_MS = 5_000L
 
 /**
  * A grid of emojis over a button, optionally with a hint and rows below, in the look of [showPlayerMenu]. That one is a
@@ -30,6 +35,7 @@ fun showReactionMenu(
 	hint: String? = null,
 	rows: List<ReactionMenuItem> = emptyList(),
 	window: View = anchor,
+	onIdleTimeout: (() -> Unit)? = null,
 ): PopupWindow {
 	fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 	fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
@@ -43,7 +49,7 @@ fun showReactionMenu(
 		setTextColor(Color.WHITE)
 		maxLines = 1
 		isFocusable = true
-		background = StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), rounded(0x668B5CF6, 10)) }
+		background = StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), rounded(0x55B4A5F8, 10)) }
 		setOnClickListener(item.onClick)
 		item.onHold?.let { hold ->
 			setOnLongClickListener {
@@ -71,7 +77,44 @@ fun showReactionMenu(
 	}
 
 	val padding = dp(8)
-	val scroll = ScrollView(context).apply {
+	val handler = Handler(Looper.getMainLooper())
+	var popupRef: PopupWindow? = null
+	lateinit var resetIdle: () -> Unit
+	val dismissRunnable = Runnable {
+		val popup = popupRef ?: return@Runnable
+		if (!popup.isShowing) return@Runnable
+		if (popup.contentView.hasWindowFocus()) {
+			if (onIdleTimeout != null) onIdleTimeout() else popup.dismiss()
+		} else {
+			resetIdle()
+		}
+	}
+	resetIdle = {
+		handler.removeCallbacks(dismissRunnable)
+		handler.postDelayed(dismissRunnable, IDLE_TIMEOUT_MS)
+	}
+
+	val scroll = object : ScrollView(context) {
+		override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+			resetIdle()
+			return super.dispatchKeyEvent(event)
+		}
+
+		override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+			resetIdle()
+			return super.dispatchTouchEvent(ev)
+		}
+
+		override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+			super.onWindowFocusChanged(hasWindowFocus)
+			if (hasWindowFocus) resetIdle()
+		}
+
+		override fun onDetachedFromWindow() {
+			handler.removeCallbacks(dismissRunnable)
+			super.onDetachedFromWindow()
+		}
+	}.apply {
 		isVerticalScrollBarEnabled = false
 		setPadding(padding, padding, padding, padding)
 		clipToPadding = false
@@ -85,6 +128,7 @@ fun showReactionMenu(
 	val height = min(scroll.measuredHeight, screen.heightPixels * 3 / 5)
 
 	return PopupWindow(scroll, width, height, true).apply {
+		popupRef = this
 		setBackgroundDrawable(rounded(if (window === anchor) 0xF2141418.toInt() else 0xFF1C1C22.toInt(), 16).apply { setStroke(dp(1), 0x1FFFFFFF) })
 		showAtLocation(
 			window,
@@ -93,5 +137,6 @@ fun showReactionMenu(
 			(at[1] - height - dp(8)).coerceAtLeast(0),
 		)
 		content.requestFocus()
+		resetIdle()
 	}
 }
